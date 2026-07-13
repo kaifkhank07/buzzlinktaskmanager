@@ -1,6 +1,17 @@
+import dotenv from 'dotenv';
+// Load environment variables before any configuration or imports
+dotenv.config();
+
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import { connectDB } from './config/db.js';
+
+// Trigger database connection as early as possible on serverless cold starts
+connectDB().catch(err => {
+  console.error("Failed to connect to database on cold start:", err.message);
+});
+
 import roleRouter from './routes/role.routes.js';
 import userRouter from './routes/user.routes.js';
 import customerRouter from './routes/customer.routes.js';
