@@ -1,8 +1,7 @@
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
-import dotenv from "dotenv";
-
+import { configDotenv } from "dotenv";
 import connectDB from "./config/db.js";
 
 import roleRouter from "./routes/role.routes.js";
@@ -17,9 +16,9 @@ import resourcebookingRouter from "./routes/resourcesbooking.routes.js";
 import credentialRouter from "./routes/credential.routes.js";
 import credentialAccessRouter from "./routes/credentialaccess.routes.js";
 
-dotenv.config();
-
+// App Config
 const app = express();
+configDotenv();
 const PORT = process.env.PORT || 5000;
 
 // Database
@@ -30,9 +29,9 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
+// app.use(cors());
 const allowedOrigins =
   process.env.CORS_ORIGINS?.split(",").map((origin) => origin.trim()) || [];
-
 app.use(
   cors({
     origin: (origin, callback) => {
