@@ -1,0 +1,243 @@
+/* FullCalendar Dark Theme Customizations */
+
+:root {
+  --fc-page-bg-color: #0c0f14;
+  --fc-border-color: rgba(255, 255, 255, 0.1);
+  --fc-button-bg-color: #12151c;
+  --fc-button-border-color: rgba(255, 255, 255, 0.1);
+  --fc-button-hover-bg-color: #1a1e29;
+  --fc-button-hover-border-color: rgba(255, 255, 255, 0.15);
+  --fc-button-active-bg-color: #1a1e29;
+  --fc-button-active-border-color: rgba(255, 255, 255, 0.2);
+  --fc-text-color: #e5e7eb;
+}
+
+.fc {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell,
+    'Open Sans', 'Helvetica Neue', sans-serif;
+}
+
+.fc-theme-standard {
+  background-color: #0c0f14;
+}
+
+.fc .fc-col-header-cell {
+  background-color: #12151c;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #e5e7eb;
+  font-weight: 600;
+  padding: 12px 4px;
+  font-size: 0.875rem;
+}
+
+.fc .fc-daygrid-day {
+  background-color: #0c0f14;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.fc .fc-daygrid-day-frame {
+  min-height: 120px;
+}
+
+.fc .fc-daygrid-day-number {
+  color: #e5e7eb;
+  font-weight: 500;
+  padding: 8px;
+  font-size: 0.875rem;
+}
+
+.fc .fc-daygrid-day.fc-day-today {
+  background-color: rgba(99, 102, 241, 0.08);
+}
+
+.fc .fc-daygrid-day.fc-day-today .fc-daygrid-day-number {
+  background-color: #6366f1;
+  color: #ffffff;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+}
+
+.fc .fc-daygrid-day-events {
+  margin-top: 4px;
+}
+
+.fc .fc-event {
+  background-color: #6366f1;
+  border: 1px solid #4f46e5;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  padding: 2px 4px;
+  margin-bottom: 2px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.fc .fc-event:hover {
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+  transform: translateY(-1px);
+}
+
+.fc .fc-event-title {
+  font-weight: 600;
+  color: #000000;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 2px 0;
+}
+
+.fc .fc-event-extendedProps {
+  font-size: 0.7rem;
+  color: #000000;
+  opacity: 0.8;
+}
+
+/* Toolbar Customization */
+.fc .fc-toolbar {
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  padding: 12px;
+  background-color: transparent;
+}
+
+.fc .fc-toolbar-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #e5e7eb;
+  text-transform: capitalize;
+}
+
+.fc .fc-button {
+  background-color: #12151c;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #e5e7eb;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  padding: 8px 16px;
+  text-transform: capitalize;
+  transition: all 0.2s ease;
+}
+
+.fc .fc-button:hover {
+  background-color: #1a1e29;
+  border-color: rgba(255, 255, 255, 0.15);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.fc .fc-button.fc-button-active {
+  background-color: #6366f1;
+  border-color: #4f46e5;
+  color: #ffffff;
+}
+
+.fc .fc-button.fc-button-active:hover {
+  background-color: #4f46e5;
+  border-color: #4338ca;
+}
+
+/* Time Grid Customization */
+.fc .fc-timegrid-slot {
+  height: 3em;
+}
+
+.fc .fc-col-time-cell {
+  color: #9ca3af;
+  font-size: 0.75rem;
+  background-color: #0c0f14;
+  border-color: rgba(255, 255, 255, 0.05);
+}
+
+.fc .fc-timegrid-body {
+  background-color: #0c0f14;
+}
+
+.fc .fc-now-indicator {
+  border-color: #ef4444;
+  background-color: rgba(239, 68, 68, 0.1);
+}
+
+/* Scrollbar Styling */
+.fc-scroller {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) rgba(255, 255, 255, 0.05);
+}
+
+.fc-scroller::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.fc-scroller::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+}
+
+.fc-scroller::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+}
+
+.fc-scroller::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* Day Grid View */
+.fc-daygrid-event-harness {
+  z-index: 5;
+}
+
+.fc .fc-daygrid-day-events {
+  pointer-events: auto;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .fc .fc-toolbar {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .fc .fc-toolbar-title {
+    font-size: 1.25rem;
+  }
+
+  .fc .fc-daygrid-day-frame {
+    min-height: 80px;
+  }
+
+  .fc .fc-event {
+    font-size: 0.7rem;
+    padding: 1px 3px;
+  }
+}
+
+/* Week and Day View Adjustments */
+.fc-view-harness {
+  background-color: #0c0f14;
+}
+
+.fc .fc-daygrid-day-bg {
+  background-color: transparent;
+}
+
+/* Event Customizations for Different Status */
+.fc-event[data-status='pending'] {
+  background-color: #eab308;
+  border-color: #ca8a04;
+}
+
+.fc-event[data-status='approved'] {
+  background-color: #22c55e;
+  border-color: #16a34a;
+}
+
+.fc-event[data-status='rejected'] {
+  background-color: #ef4444;
+  border-color: #dc2626;
+}

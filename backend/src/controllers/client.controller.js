@@ -1,0 +1,251 @@
+import Client from "../models/client.model.js";
+
+// Create Client
+export const createClient = async (req, res) => {
+    try {
+        const {
+            name,
+            email,
+            phone,
+            customer,
+            contactPerson,
+            isActive,
+        } = req.body;
+
+        const emailExists = await Client.findOne({
+            email,
+            customer,
+            isDeleted: false,
+        });
+
+        if (emailExists) {
+            return res.status(409).json({
+                success: false,
+                message: "Client already exists for this customer",
+            });
+        }
+
+        const client = await Client.create({
+            name,
+            email,
+            phone,
+            customer,
+            contactPerson,
+            isActive,
+        });
+
+        res.status(201).json({
+            success: true,
+            message: "Client created successfully",
+            data: client,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Get Clients
+export const getClients = async (req, res) => {
+    try {
+        const page = Number(req.query.page) || 1;
+        const limit = Number(req.query.limit) || 10;
+
+        const search = req.query.search || "";
+        const customerId = req.query.customerId;
+        const isDeleted = req.query.isDeleted;
+
+        const sortBy = req.query.sortBy || "createdAt";
+        const order = req.query.order === "asc" ? 1 : -1;
+
+        const query = {
+            $or: [
+                { name: { $regex: search, $options: "i" } },
+                { email: { $regex: search, $options: "i" } },
+                { clientId: { $regex: search, $options: "i" } },
+            ],
+        };
+
+        // Filter by customer
+        if (customerId) {
+            query.customer = customerId;
+        }
+
+        // Filter by deleted status
+        if (isDeleted !== undefined) {
+            query.isDeleted = isDeleted === "true";
+        }
+
+        const total = await Client.countDocuments(query);
+
+        const clients = await Client.find(query)
+            .populate("customer", "name customerId")
+            .sort({ [sortBy]: order })
+            .skip((page - 1) * limit)
+            .limit(limit);
+
+        res.status(200).json({
+            success: true,
+            total,
+            page,
+            limit,
+            data: clients,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Get Client
+export const getClientById = async (req, res) => {
+    try {
+        const client = await Client.findOne({
+            _id: req.params.clientId,
+            isDeleted: false,
+        }).populate("customer", "name customerId");
+
+        if (!client) {
+            return res.status(404).json({
+                success: false,
+                message: "Client not found",
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            data: client,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Update Client
+export const updateClient = async (req, res) => {
+    try {
+        const client = await Client.findOne({
+            _id: req.params.clientId,
+            isDeleted: false,
+        });
+
+        if (!client) {
+            return res.status(404).json({
+                success: false,
+                message: "Client not found",
+            });
+        }
+
+        const customer = req.body.customer ?? client.customer;
+        const email = req.body.email ?? client.email;
+
+        const emailExists = await Client.findOne({
+            _id: { $ne: req.params.clientId },
+            email,
+            customer,
+            isDeleted: false,
+        });
+
+        if (emailExists) {
+            return res.status(409).json({
+                success: false,
+                message: "Client already exists for this customer",
+            });
+        }
+
+        client.name = req.body.name ?? client.name;
+        client.email = email;
+        client.phone = req.body.phone ?? client.phone;
+        client.customer = customer;
+        client.contactPerson =
+            req.body.contactPerson ?? client.contactPerson;
+        client.isActive = req.body.isActive ?? client.isActive;
+
+        await client.save();
+
+        res.status(200).json({
+            success: true,
+            message: "Client updated successfully",
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Soft Delete
+export const deleteClient = async (req, res) => {
+    try {
+        const client = await Client.findOne({
+            _id: req.params.clientId,
+            isDeleted: false,
+        });
+
+        if (!client) {
+            return res.status(404).json({
+                success: false,
+                message: "Client not found",
+            });
+        }
+
+        client.isDeleted = true;
+        client.deletedAt = new Date();
+
+        // client.deletedBy = req.user._id;
+
+        await client.save();
+
+        res.status(200).json({
+            success: true,
+            message: "Client deleted successfully",
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Restore Client
+export const restoreClient = async (req, res) => {
+    try {
+        const client = await Client.findOne({
+            _id: req.params.clientId,
+            isDeleted: true,
+        });
+
+        if (!client) {
+            return res.status(404).json({
+                success: false,
+                message: "Deleted client not found",
+            });
+        }
+
+        client.isDeleted = false;
+        client.deletedAt = null;
+        client.deletedBy = null;
+
+        await client.save();
+
+        res.status(200).json({
+            success: true,
+            message: "Client restored successfully",
+            data: client,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
