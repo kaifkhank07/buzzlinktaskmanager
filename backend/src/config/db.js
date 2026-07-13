@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 
 const connectDB = async () => {
   try {
-    await mongoose.connect(`${process.env.MONGODB_URI}/Test`);
+    await mongoose.connect(`${process.env.MONGODB_URI}/test`);
 
     console.log("MongoDB Connected");
   } catch (error) {
