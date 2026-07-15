@@ -7,6 +7,7 @@ import { useAuthStore } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useAssets } from "@/data/assets";
+import ForgotPasswordModal from "./ForgotPasswordModal";
 
 export default function Login() {
   const { logo } = useAssets();
@@ -14,6 +15,7 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [isForgotOpen, setIsForgotOpen] = useState(false);
 
 
   const login = useAuthStore((state) => state.login);
@@ -115,6 +117,16 @@ export default function Login() {
               </div>
             </div>
 
+            <div className="text-right">
+              <button
+                type="button"
+                onClick={() => setIsForgotOpen(true)}
+                className="text-sm text-zinc-400 hover:text-white transition cursor-pointer"
+              >
+                Forgot Password?
+              </button>
+            </div>
+
             {/* SUBMIT BUTTON */}
             <button
               type="submit"
@@ -123,18 +135,11 @@ export default function Login() {
             >
               {loading ? "LOADING" : "LOG IN"}
             </button>
-
-            {/* <div className="text-right">
-              <Link
-                href="/forgot-password"
-                className="text-sm text-orange-400 hover:text-orange-300"
-              >
-                Forgot Password?
-              </Link>
-            </div> */}
           </form>
         </div>
       </div>
+
+      <ForgotPasswordModal isOpen={isForgotOpen} onClose={() => setIsForgotOpen(false)} />
     </section>
   );
 }

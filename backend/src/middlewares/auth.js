@@ -21,3 +21,13 @@ export const authenticate = (req, res, next) => {
         });
     }
 };
+
+export const authorizeSuperAdmin = (req, res, next) => {
+    if (req.user?.type !== "super-admin") {
+        return res.status(403).json({
+            success: false,
+            message: "Unauthorized. Super Admin access required.",
+        });
+    }
+    next();
+};

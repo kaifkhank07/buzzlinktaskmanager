@@ -1,13 +1,13 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useCredentialStore, Credential } from "@/context/CredentialContext";
-import Loading from "@/components/Dashboard/Utils/Loading";
+import { useCredentialStore } from "@/context/CredentialContext";
 import Modal from "@/components/Dashboard/Utils/Modal";
+import Loading from "@/components/Dashboard/Utils/Loading";
 import ConfirmModal from "@/components/Dashboard/Utils/ConfirmModal";
 import CreateCredential from "./CreateCredential";
 import EditCredential from "./EditCredential";
-import { Plus, Search, Eye, EyeOff, Copy, Check, ExternalLink } from "lucide-react";
+import { Plus, Search, Eye, EyeOff, Copy, Check, ExternalLink, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "react-toastify";
 import { useRouter } from "next/navigation";
 
@@ -26,10 +26,11 @@ export default function ListCredential() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [selectedCredentialId, setSelectedCredentialId] = useState<string | null>(null);
 
+  // Pagination & Filtering State
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
-  const limit = 10;
+  const [limit, setLimit] = useState(10);
 
   // Manage visibility states for individual credential passwords
   const [visiblePasswords, setVisiblePasswords] = useState<Record<string, boolean>>({});
@@ -41,14 +42,19 @@ export default function ListCredential() {
     const handler = setTimeout(() => {
       setDebouncedSearch(search);
       setPage(1); // Reset page on new search
-    }, 500);
+    }, 300);
     return () => clearTimeout(handler);
   }, [search]);
 
   // Fetch credentials
   useEffect(() => {
     getCredentials({ page, limit, search: debouncedSearch });
-  }, [page, debouncedSearch]);
+  }, [page, limit, debouncedSearch]);
+
+  const handleFilterChange = (setter: Function, value: any) => {
+    setter(value);
+    setPage(1); // Reset page on filter changes
+  };
 
   const handleDelete = async () => {
     if (selectedCredentialId) {
@@ -79,12 +85,12 @@ export default function ListCredential() {
     }
   };
 
-  const totalPages = Math.ceil(totalCredentials / limit);
+  const totalPages = Math.ceil(totalCredentials / limit) || 1;
 
   return (
-    <section className="min-h-screen bg-[#0c0f14] text-white p-4 sm:p-6 lg:p-8">
+    <div className="overflow-hidden bg-[#0c0f14] text-white flex flex-col min-h-screen">
       {/* HEADER */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 px-6 pt-6">
         <div>
           <h2 className="text-2xl sm:text-3xl font-bold text-white">Credentials</h2>
           <p className="text-sm sm:text-base text-zinc-400 mt-1">
@@ -95,44 +101,66 @@ export default function ListCredential() {
         <button
           onClick={() => setIsCreateModalOpen(true)}
           // onClick={() => router.push("/dashboard/credential-create")}
-          className="flex items-center gap-2 bg-white text-black px-4 py-2.5 rounded-xl font-semibold hover:bg-white/90 transition cursor-pointer"
+          className="flex items-center gap-2 bg-white text-black px-4 py-2.5 rounded-xl font-semibold hover:bg-white/90 transition cursor-pointer shrink-0"
         >
           <Plus size={18} />
           <span>Add Credential</span>
         </button>
       </div>
 
-      {/* FILTERS & SEARCH */}
-      <div className="bg-[#12151c] border border-white/5 p-4 rounded-2xl mb-6">
-        <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-          <div className="relative w-full sm:max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40" size={18} />
+      {/* FILTERS */}
+      <div className="px-4 sm:px-6 py-4 border-b border-white/5 bg-[#0c0f14] shrink-0">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Search */}
+          <div className="sm:col-span-2 lg:col-span-3">
+            <label className="block text-xs text-zinc-400 mb-1">
+              Search
+            </label>
             <input
               type="text"
               placeholder="Search credentials..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition placeholder:text-white/30 focus:border-white/20"
+              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition placeholder:text-white/30 focus:border-white/20"
             />
+          </div>
+
+          {/* Limit / Page Size */}
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">
+              Credentials Per Page
+            </label>
+            <select
+              value={limit}
+              onChange={(e) => handleFilterChange(setLimit, Number(e.target.value))}
+              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+            >
+              <option value={5} className="bg-[#12151c]">5</option>
+              <option value={10} className="bg-[#12151c]">10</option>
+              <option value={20} className="bg-[#12151c]">20</option>
+              <option value={50} className="bg-[#12151c]">50</option>
+            </select>
           </div>
         </div>
       </div>
 
       {/* TABLE */}
-      <div className="bg-[#12151c] border border-white/5 rounded-2xl overflow-hidden">
-        {credentialLoading && credentials.length === 0 ? (
-          <div className="py-20 flex justify-center"><Loading /></div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-white/5 text-white/60 text-xs uppercase font-semibold">
+      {credentialLoading && credentials.length === 0 ? (
+        <div className="py-12 flex justify-center">
+          <Loading />
+        </div>
+      ) : (
+        <div className="p-6">
+          <div className="overflow-x-auto border border-white/10 rounded-xl bg-white/[0.02]">
+            <table className="w-full text-left text-sm text-zinc-400">
+              <thead className="bg-white/5 text-white uppercase text-xs">
                 <tr>
-                  <th className="px-6 py-4">Name</th>
+                  <th className="px-6 py-4 rounded-tl-xl">Name</th>
                   <th className="px-6 py-4">Project</th>
                   <th className="px-6 py-4">Username</th>
                   <th className="px-6 py-4">Password</th>
                   <th className="px-6 py-4">URL</th>
-                  <th className="px-6 py-4 text-center">Actions</th>
+                  <th className="px-6 py-4 rounded-tr-xl text-center">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
@@ -160,7 +188,7 @@ export default function ListCredential() {
                         </td>
                         <td className="px-6 py-4 text-zinc-300">
                           {typeof cred.project === "object" && cred.project ? (
-                            <span className="text-zinc-200">{cred.project.name}</span>
+                            <span className="text-zinc-250">{cred.project.name}</span>
                           ) : (
                             <span className="text-zinc-500">N/A</span>
                           )}
@@ -260,41 +288,57 @@ export default function ListCredential() {
               </tbody>
             </table>
           </div>
-        )}
-      </div>
 
-      {/* PAGINATION */}
-      {totalPages > 1 && (
-        <div className="flex justify-between items-center mt-6">
-          <button
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page === 1}
-            className="px-4 py-2 border border-white/10 rounded-xl bg-[#12151c] text-white disabled:opacity-50 transition hover:bg-white/5"
-          >
-            Previous
-          </button>
-          <span className="text-sm text-zinc-400">
-            Page {page} of {totalPages}
-          </span>
-          <button
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={page === totalPages}
-            className="px-4 py-2 border border-white/10 rounded-xl bg-[#12151c] text-white disabled:opacity-50 transition hover:bg-white/5"
-          >
-            Next
-          </button>
+          {/* PAGINATION CONTROLS */}
+          {totalCredentials > 0 && (
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 px-2">
+              <span className="text-sm text-zinc-400">
+                Showing {Math.min((page - 1) * limit + 1, totalCredentials)} - {Math.min(page * limit, totalCredentials)} of {totalCredentials} credentials
+              </span>
+              
+              <div className="flex items-center gap-3">
+                <button
+                  disabled={page === 1 || credentialLoading}
+                  onClick={() => setPage((prev) => prev - 1)}
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-sm font-semibold text-zinc-300 hover:text-white disabled:opacity-40 transition cursor-pointer"
+                >
+                  <ChevronLeft size={16} />
+                  <span>Previous</span>
+                </button>
+                
+                <span className="text-sm text-zinc-400">
+                  Page {page} of {totalPages}
+                </span>
+
+                <button
+                  disabled={page === totalPages || credentialLoading}
+                  onClick={() => setPage((prev) => prev + 1)}
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-sm font-semibold text-zinc-300 hover:text-white disabled:opacity-40 transition cursor-pointer"
+                >
+                  <span>Next</span>
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
-      {/* MODALS */}
+      {/* Create Modal */}
       <Modal
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
         title="Create New Credential"
       >
-        <CreateCredential onClose={() => setIsCreateModalOpen(false)} />
+        <CreateCredential
+          onClose={() => {
+            setIsCreateModalOpen(false);
+            getCredentials({ page, limit, search: debouncedSearch });
+          }}
+        />
       </Modal>
 
+      {/* Edit Modal */}
       <Modal
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
@@ -303,11 +347,15 @@ export default function ListCredential() {
         {selectedCredentialId && (
           <EditCredential
             credentialId={selectedCredentialId}
-            onClose={() => setIsEditModalOpen(false)}
+            onClose={() => {
+              setIsEditModalOpen(false);
+              getCredentials({ page, limit, search: debouncedSearch });
+            }}
           />
         )}
       </Modal>
 
+      {/* Delete Confirm Modal */}
       <ConfirmModal
         isOpen={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
@@ -315,6 +363,6 @@ export default function ListCredential() {
         title="Delete Credential"
         message="Are you sure you want to delete this credential? This action cannot be undone."
       />
-    </section>
+    </div>
   );
 }

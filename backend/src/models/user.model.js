@@ -29,6 +29,13 @@ const userSchema = new mongoose.Schema(
             select: false,
         },
 
+        passwordIv: {
+            type: String,
+            default: "",
+            trim: true,
+            select: false,
+        },
+
         type: {
             type: String,
             enum: ["super-admin", "admin", "employee"],
@@ -86,6 +93,26 @@ const userSchema = new mongoose.Schema(
             type: mongoose.Schema.Types.ObjectId,
             ref: "User",
             default: null,
+        },
+
+        forgotPasswordOtp: {
+            type: String,
+            default: null,
+        },
+
+        forgotPasswordOtpIv: {
+            type: String,
+            default: null,
+        },
+
+        forgotPasswordOtpExpiresAt: {
+            type: Date,
+            default: null,
+        },
+
+        forgotPasswordOtpAttempts: {
+            type: Number,
+            default: 0,
         },
     },
     {

@@ -9,7 +9,11 @@ import TaskDialog from "./TaskDialog";
 import KanbanColumn from "./KanbanColumn";
 import { useProjectStore } from "@/context/ProjectContext";
 
-export default function MyTaskKanbanList() {
+interface MyTaskKanbanListProps {
+  refreshKey?: number;
+}
+
+export default function MyTaskKanbanList({ refreshKey }: MyTaskKanbanListProps) {
   const router = useRouter();
   const { myTasks, getMyTasks, taskLoading, updateTaskStatus, } = useTaskStore();
   const {
@@ -46,6 +50,7 @@ export default function MyTaskKanbanList() {
     assignedDate,
     sortBy,
     order,
+    refreshKey,
   ]);
 
   useEffect(() => {
@@ -99,13 +104,6 @@ export default function MyTaskKanbanList() {
 
   return (
     <section className="min-h-screen overflow-hidden bg-[#0c0f14] text-white">
-      {/* HEADER */}
-      <div className="relative z-10 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-white/5 px-4 py-5 sm:px-6">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-white">My Tasks</h2>
-          <p className="text-sm sm:text-base text-zinc-400">Tasks specifically assigned to you</p>
-        </div>
-      </div>
 
       {/* FILTERS */}
       <div className="px-4 sm:px-6 py-4 border-b border-white/5 bg-[#0c0f14]">

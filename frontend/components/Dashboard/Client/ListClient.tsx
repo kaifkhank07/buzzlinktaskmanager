@@ -8,39 +8,137 @@ import Loading from "@/components/Dashboard/Utils/Loading";
 import CreateClient from "@/components/Dashboard/Client/CreateClient";
 import EditClient from "@/components/Dashboard/Client/EditClient";
 import ConfirmModal from "@/components/Dashboard/Utils/ConfirmModal";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 
 export default function ListClient() {
   const router = useRouter();
-  const { clients, getClients, clientLoading, deleteClient } = useClientStore();
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const { clients, getClients, clientLoading, deleteClient, totalClients } = useClientStore();
 
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
+  // Pagination & Filtering State
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [sortBy, setSortBy] = useState("createdAt");
+  const [order, setOrder] = useState("desc");
+
   useEffect(() => {
-    getClients();
-  }, []);
+    const timeout = setTimeout(() => {
+      fetchFilteredClients();
+    }, 300);
+    return () => clearTimeout(timeout);
+  }, [search, page, limit, sortBy, order]);
+
+  const fetchFilteredClients = () => {
+    getClients({
+      search,
+      page,
+      limit,
+      sortBy,
+      order,
+    });
+  };
+
+  const handleFilterChange = (setter: Function, value: any) => {
+    setter(value);
+    setPage(1); // Reset page on filter changes
+  };
+
+  const totalPages = Math.ceil(totalClients / limit) || 1;
 
   return (
-    <section className="min-h-screen overflow-hidden bg-[#0c0f14] text-white">
+    <div className="overflow-hidden bg-[#0c0f14] text-white flex flex-col min-h-screen">
       {/* HEADER */}
-      <div className="relative z-10 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-white/5 px-4 py-5 sm:px-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 px-6 pt-6">
         <div>
           <h2 className="text-2xl sm:text-3xl font-bold text-white">Clients</h2>
-          <p className="text-sm sm:text-base text-zinc-400">Manage your clients</p>
+          <p className="text-sm sm:text-base text-zinc-400 mt-1">Manage all your clients</p>
         </div>
         <button
           onClick={() => setIsModalOpen(true)}
-          className="px-6 py-3 rounded-xl bg-white text-black font-semibold hover:bg-white/90 transition cursor-pointer"
+          className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white text-black font-semibold hover:bg-white/90 transition cursor-pointer"
         >
-          Add New Client
+          <Plus size={18} />
+          <span>Add Client</span>
         </button>
       </div>
 
-      {/* Loading */}
+      {/* FILTERS */}
+      <div className="px-4 sm:px-6 py-4 border-b border-white/5 bg-[#0c0f14] shrink-0">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Search */}
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">
+              Search
+            </label>
+            <input
+              type="text"
+              placeholder="Search by name, email, ID..."
+              value={search}
+              onChange={(e) => handleFilterChange(setSearch, e.target.value)}
+              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition placeholder:text-white/30 focus:border-white/20"
+            />
+          </div>
+
+          {/* Sort By */}
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">
+              Sort By
+            </label>
+            <select
+              value={sortBy}
+              onChange={(e) => handleFilterChange(setSortBy, e.target.value)}
+              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+            >
+              <option value="createdAt" className="bg-[#12151c]">Created Date</option>
+              <option value="name" className="bg-[#12151c]">Name</option>
+              <option value="email" className="bg-[#12151c]">Email</option>
+            </select>
+          </div>
+
+          {/* Order */}
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">
+              Order
+            </label>
+            <select
+              value={order}
+              onChange={(e) => handleFilterChange(setOrder, e.target.value)}
+              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+            >
+              <option value="desc" className="bg-[#12151c]">Descending</option>
+              <option value="asc" className="bg-[#12151c]">Ascending</option>
+            </select>
+          </div>
+
+          {/* Limit / Page Size */}
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">
+              Clients Per Page
+            </label>
+            <select
+              value={limit}
+              onChange={(e) => handleFilterChange(setLimit, Number(e.target.value))}
+              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+            >
+              <option value={5} className="bg-[#12151c]">5</option>
+              <option value={10} className="bg-[#12151c]">10</option>
+              <option value={20} className="bg-[#12151c]">20</option>
+              <option value={50} className="bg-[#12151c]">50</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {/* TABLE */}
       {clientLoading && clients.length === 0 ? (
-        <Loading />
+        <div className="py-12 flex justify-center">
+          <Loading />
+        </div>
       ) : (
         <div className="p-6">
           <div className="overflow-x-auto border border-white/10 rounded-xl bg-white/[0.02]">
@@ -103,32 +201,80 @@ export default function ListClient() {
               </tbody>
             </table>
           </div>
+
+          {/* PAGINATION CONTROLS */}
+          {totalClients > 0 && (
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 px-2">
+              <span className="text-sm text-zinc-400">
+                Showing {Math.min((page - 1) * limit + 1, totalClients)} - {Math.min(page * limit, totalClients)} of {totalClients} clients
+              </span>
+              
+              <div className="flex items-center gap-3">
+                <button
+                  disabled={page === 1 || clientLoading}
+                  onClick={() => setPage((prev) => prev - 1)}
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-sm font-semibold text-zinc-300 hover:text-white disabled:opacity-40 transition cursor-pointer"
+                >
+                  <ChevronLeft size={16} />
+                  <span>Previous</span>
+                </button>
+                
+                <span className="text-sm text-zinc-400">
+                  Page {page} of {totalPages}
+                </span>
+
+                <button
+                  disabled={page === totalPages || clientLoading}
+                  onClick={() => setPage((prev) => prev + 1)}
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-sm font-semibold text-zinc-300 hover:text-white disabled:opacity-40 transition cursor-pointer"
+                >
+                  <span>Next</span>
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
       {/* Create Modal */}
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Add New Client">
-        <CreateClient onClose={() => setIsModalOpen(false)} />
+        <CreateClient
+          onClose={() => {
+            setIsModalOpen(false);
+            fetchFilteredClients();
+          }}
+        />
       </Modal>
 
       {/* Edit Modal */}
       <Modal isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} title="Edit Client">
-        {selectedClientId && <EditClient clientId={selectedClientId} onClose={() => setIsEditModalOpen(false)} />}
+        {selectedClientId && (
+          <EditClient
+            clientId={selectedClientId}
+            onClose={() => {
+              setIsEditModalOpen(false);
+              fetchFilteredClients();
+            }}
+          />
+        )}
       </Modal>
 
       {/* Delete Confirm Modal */}
       <ConfirmModal
         isOpen={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
-        onConfirm={() => {
+        onConfirm={async () => {
           if (selectedClientId) {
-            deleteClient(selectedClientId);
+            await deleteClient(selectedClientId);
+            setIsDeleteModalOpen(false);
+            fetchFilteredClients();
           }
         }}
         title="Delete Client"
         message="Are you sure you want to delete this client? This action cannot be undone."
         confirmText="Delete Client"
       />
-    </section>
+    </div>
   );
 }

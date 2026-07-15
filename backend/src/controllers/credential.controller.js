@@ -1,53 +1,7 @@
 import Credential from "../models/credential.model.js";
-import crypto from "crypto";
-import dotenv from "dotenv";
+import { encrypt, decrypt } from "../utils/encryption.js";
 
-dotenv.config();
-
-// 32 characters
 const SECRET_KEY = process.env.CREDENTIAL_SECRET_KEY;
-
-// Encrypt Password
-const encryptPassword = (password) => {
-    if (!password) {
-        return {
-            encryptedPassword: "",
-            encryptedIv: "",
-        };
-    }
-
-    const iv = crypto.randomBytes(16);
-
-    const cipher = crypto.createCipheriv(
-        "aes-256-cbc",
-        Buffer.from(SECRET_KEY),
-        iv
-    );
-
-    let encrypted = cipher.update(password, "utf8", "hex");
-    encrypted += cipher.final("hex");
-
-    return {
-        encryptedPassword: encrypted,
-        encryptedIv: iv.toString("hex"),
-    };
-};
-
-// Decrypt Password
-const decryptPassword = (encryptedPassword, encryptedIv) => {
-    if (!encryptedPassword || !encryptedIv) return "";
-
-    const decipher = crypto.createDecipheriv(
-        "aes-256-cbc",
-        Buffer.from(SECRET_KEY),
-        Buffer.from(encryptedIv, "hex")
-    );
-
-    let decrypted = decipher.update(encryptedPassword, "hex", "utf8");
-    decrypted += decipher.final("utf8");
-
-    return decrypted;
-};
 
 // Create Credential
 export const createCredential = async (req, res) => {
@@ -62,7 +16,7 @@ export const createCredential = async (req, res) => {
             createdBy,
         } = req.body;
 
-        const encrypted = encryptPassword(password);
+        const { encryptedText: encryptedPassword, iv: encryptedIv } = encrypt(password, SECRET_KEY);
 
         const credential = await Credential.create({
             name,
@@ -71,7 +25,8 @@ export const createCredential = async (req, res) => {
             username,
             url,
             createdBy,
-            ...encrypted,
+            encryptedPassword,
+            encryptedIv,
         });
 
         res.status(201).json({
@@ -116,7 +71,7 @@ export const createMultipleCredentials = async (req, res) => {
 
             if (!item.name) continue;
 
-            const encrypted = encryptPassword(item.password || "");
+            const { encryptedText: encryptedPassword, iv: encryptedIv } = encrypt(item.password || "", SECRET_KEY);
 
             docs.push({
                 name: item.name,
@@ -125,7 +80,8 @@ export const createMultipleCredentials = async (req, res) => {
                 url: item.url,
                 project,
                 createdBy,
-                ...encrypted,
+                encryptedPassword,
+                encryptedIv,
             });
 
         }
@@ -177,9 +133,10 @@ export const getCredentials = async (req, res) => {
 
         const data = credentials.map((item) => ({
             ...item.toObject(),
-            password: decryptPassword(
+            password: decrypt(
                 item.encryptedPassword,
-                item.encryptedIv
+                item.encryptedIv,
+                SECRET_KEY
             ),
         }));
 
@@ -217,9 +174,10 @@ export const getCredential = async (req, res) => {
 
         const data = {
             ...credential.toObject(),
-            password: decryptPassword(
+            password: decrypt(
                 credential.encryptedPassword,
-                credential.encryptedIv
+                credential.encryptedIv,
+                SECRET_KEY
             ),
         };
 
@@ -266,9 +224,9 @@ export const updateCredential = async (req, res) => {
         credential.url = url;
 
         if (password) {
-            const encrypted = encryptPassword(password);
-            credential.encryptedPassword = encrypted.encryptedPassword;
-            credential.encryptedIv = encrypted.encryptedIv;
+            const { encryptedText, iv } = encrypt(password, SECRET_KEY);
+            credential.encryptedPassword = encryptedText;
+            credential.encryptedIv = iv;
         }
 
         await credential.save();
@@ -331,6 +289,35 @@ export const deleteCredential = async (req, res) => {
         });
     } catch (error) {
         return res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Decrypt Credential Password (Super Admin only)
+export const decryptCredentialPassword = async (req, res) => {
+    try {
+        const credential = await Credential.findOne({
+            _id: req.params.id,
+            isDeleted: false,
+        });
+
+        if (!credential) {
+            return res.status(404).json({
+                success: false,
+                message: "Credential not found",
+            });
+        }
+
+        const decryptedPassword = decrypt(credential.encryptedPassword, credential.encryptedIv, SECRET_KEY);
+
+        res.status(200).json({
+            success: true,
+            password: decryptedPassword,
+        });
+    } catch (error) {
+        res.status(500).json({
             success: false,
             message: error.message,
         });

@@ -6,18 +6,20 @@ import { useProjectStore } from "@/context/ProjectContext";
 import { useUserStore } from "@/context/UserContext";
 import Modal from "@/components/Dashboard/Utils/Modal";
 import Loading from "@/components/Dashboard/Utils/Loading";
-import CreateTask from "./CreateTask";
 import EditTask from "./EditTask";
 import ConfirmModal from "@/components/Dashboard/Utils/ConfirmModal";
-import KanbanColumn from "./KanbanColumn";
 import TaskDialog from "./TaskDialog";
+import { Edit, Trash2, RefreshCcw, MessageSquare } from "lucide-react";
 
-export default function ListTask() {
-  const { tasks, getTasks, taskLoading, deleteTask, updateTaskStatus } = useTaskStore();
+interface ListTaskProps {
+  refreshKey?: number;
+}
+
+export default function ListTask({ refreshKey }: ListTaskProps) {
+  const { tasks, getTasks, taskLoading, deleteTask } = useTaskStore();
   const { projects, getProjects } = useProjectStore();
   const { users, getUsers } = useUserStore();
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -40,11 +42,8 @@ export default function ListTask() {
       fetchFilteredTasks();
     }, 300);
     return () => clearTimeout(timeout);
-  }, [search, selectedProject, selectedPriority]);
+  }, [search, selectedProject, selectedPriority, refreshKey]);
 
-  // We handle assignedUser client-side since the backend API does not currently have `assignedTo` query param in getTasks,
-  // or we can just pass it and backend ignores it. Actually, we can just filter client side for assignedUser, 
-  // but let's pass all filters just in case.
   const fetchFilteredTasks = () => {
     getTasks({
       search,
@@ -62,36 +61,22 @@ export default function ListTask() {
     return true;
   });
 
-  const handleDropTask = async (taskId: string, targetStatus: string) => {
-    const task = tasks.find((t) => t._id === taskId);
-    if (!task || task.status === targetStatus) return; // No change
-
-    await updateTaskStatus(taskId, targetStatus, `Moved to ${targetStatus}`);
+  const priorityColors = {
+    low: "bg-blue-500/10 text-blue-500 border-blue-500/20",
+    medium: "bg-amber-500/10 text-amber-500 border-amber-500/20",
+    high: "bg-orange-500/10 text-orange-500 border-orange-500/20",
+    urgent: "bg-red-500/10 text-red-500 border-red-500/20",
   };
 
-  const columns = [
-    { id: "to-do", title: "To Do" },
-    { id: "in-progress", title: "In Progress" },
-    { id: "review", title: "Review" },
-    { id: "completed", title: "Completed" },
-  ];
+  const statusColors = {
+    "to-do": "bg-zinc-500/10 text-zinc-400",
+    "in-progress": "bg-blue-500/10 text-blue-500",
+    "review": "bg-amber-500/10 text-amber-500",
+    "completed": "bg-green-500/10 text-green-500",
+  };
 
   return (
-    <section className="min-h-screen overflow-hidden bg-[#0c0f14] text-white flex flex-col">
-      {/* HEADER */}
-      <div className="relative z-10 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-white/5 px-4 py-5 sm:px-6 shrink-0">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-white">Tasks</h2>
-          <p className="text-sm sm:text-base text-zinc-400">Kanban Board</p>
-        </div>
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="px-6 py-3 rounded-xl bg-white text-black font-semibold hover:bg-white/90 transition cursor-pointer"
-        >
-          Add New Task
-        </button>
-      </div>
-
+    <div className="overflow-hidden bg-[#0c0f14] text-white flex flex-col">
       {/* FILTERS */}
       <div className="px-4 sm:px-6 py-4 border-b border-white/5 bg-[#0c0f14] shrink-0">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -163,49 +148,110 @@ export default function ListTask() {
         </div>
       </div>
 
-      {/* BOARD */}
-      <div className="flex-1 overflow-x-auto p-4 sm:p-6 custom-scrollbar bg-black/20 scrollbar-hide">
-        {taskLoading && tasks.length === 0 ? (
+      {/* TABLE */}
+      {taskLoading && tasks.length === 0 ? (
+        <div className="p-12 text-center">
           <Loading />
-        ) : (
-          <div className="flex gap-4 min-w-max h-full">
-            {columns.map((col) => {
-              const columnTasks = filteredTasks.filter((t) => t.status === col.id);
-              return (
-                <div key={col.id} className="w-[320px] shrink-0">
-                  <KanbanColumn
-                    id={col.id}
-                    title={col.title}
-                    tasks={columnTasks}
-                    onDropTask={handleDropTask}
-                    onEdit={(id) => {
-                      setSelectedTaskId(id);
-                      setIsEditModalOpen(true);
-                    }}
-                    onDelete={(id) => {
-                      setSelectedTaskId(id);
-                      setIsDeleteModalOpen(true);
-                    }}
-                    onStatus={(id) => {
-                      setSelectedTaskId(id);
-                      setModalType("status");
-                    }}
-                    onComments={(id) => {
-                      setSelectedTaskId(id);
-                      setModalType("comments");
-                    }}
-                  />
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+        </div>
+      ) : (
+        <div className="p-6">
+          <div className="overflow-x-auto border border-white/10 rounded-xl bg-white/[0.02]">
+            <table className="w-full text-left text-sm text-zinc-400">
+              <thead className="bg-white/5 text-white uppercase text-xs">
+                <tr>
+                  <th className="px-6 py-4 rounded-tl-xl">Task Name</th>
+                  <th className="px-6 py-4">Project</th>
+                  <th className="px-6 py-4">Assigned To</th>
+                  <th className="px-6 py-4">Priority</th>
+                  <th className="px-6 py-4">Status</th>
+                  <th className="px-6 py-4">Due Date</th>
+                  <th className="px-6 py-4 rounded-tr-xl text-center">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {filteredTasks.map((task) => (
+                  <tr key={task._id} className="hover:bg-white/[0.02] transition">
+                    <td className="px-6 py-4 font-medium text-white">{task.name}</td>
+                    <td className="px-6 py-4 text-zinc-300">
+                      {typeof task.project === "object" && task.project ? task.project.name : "N/A"}
+                    </td>
+                    <td className="px-6 py-4 text-zinc-300">
+                      {typeof task.assignedTo === "object" && task.assignedTo ? task.assignedTo.name : "Unassigned"}
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className={`px-2.5 py-1 rounded text-xs capitalize border ${priorityColors[task.priority]}`}>
+                        {task.priority}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className={`px-2.5 py-1 rounded text-xs capitalize ${statusColors[task.status]}`}>
+                        {task.status.replace("-", " ")}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      {task.dueDate ? new Date(task.dueDate).toLocaleDateString() : "N/A"}
+                    </td>
+                    <td className="px-6 py-4 text-center">
+                      <div className="flex items-center justify-center gap-1">
+                        <button
+                          onClick={() => {
+                            setSelectedTaskId(task._id);
+                            setIsEditModalOpen(true);
+                          }}
+                          className="p-1.5 text-amber-400 hover:bg-amber-500/10 rounded-md transition cursor-pointer"
+                          title="Edit"
+                        >
+                          <Edit size={16} />
+                        </button>
 
-      {/* Create Modal */}
-      <Modal isOpen={isModalOpen} onClose={() => { setIsModalOpen(false); fetchFilteredTasks(); }} title="Add New Task">
-        <CreateTask onClose={() => { setIsModalOpen(false); fetchFilteredTasks(); }} />
-      </Modal>
+                        <button
+                          onClick={() => {
+                            setSelectedTaskId(task._id);
+                            setIsDeleteModalOpen(true);
+                          }}
+                          className="p-1.5 text-red-400 hover:bg-red-500/10 rounded-md transition cursor-pointer"
+                          title="Delete"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            setSelectedTaskId(task._id);
+                            setModalType("status");
+                          }}
+                          className="p-1.5 text-amber-400 hover:bg-amber-500/10 rounded-md transition cursor-pointer"
+                          title="Status"
+                        >
+                          <RefreshCcw size={16} />
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            setSelectedTaskId(task._id);
+                            setModalType("comments");
+                          }}
+                          className="p-1.5 text-cyan-400 hover:bg-cyan-500/10 rounded-md transition cursor-pointer"
+                          title="Comments"
+                        >
+                          <MessageSquare size={16} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {filteredTasks.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="px-6 py-8 text-center text-zinc-500">
+                      No tasks found.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* Edit Modal */}
       <Modal isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} title="Edit Task">
@@ -238,6 +284,6 @@ export default function ListTask() {
           }}
         />
       )}
-    </section>
+    </div>
   );
 }

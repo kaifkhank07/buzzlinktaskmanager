@@ -6,8 +6,9 @@ import {
     updateCredential,
     deleteCredential,
     createMultipleCredentials,
+    decryptCredentialPassword,
 } from "../controllers/credential.controller.js";
-import { authenticate } from "../middlewares/auth.js";
+import { authenticate, authorizeSuperAdmin } from "../middlewares/auth.js";
 import validate from "../middlewares/validate.js";
 import { createCredentialSchema, createMultipleCredentialSchema, updateCredentialSchema } from "../validations/credential.validation.js";
 
@@ -30,6 +31,8 @@ credentialRouter.post(
 credentialRouter.get("/list", authenticate, getCredentials);
 
 credentialRouter.get("/details/:id", getCredential);
+
+credentialRouter.get("/decrypt-password/:id", authenticate, authorizeSuperAdmin, decryptCredentialPassword);
 
 credentialRouter.put(
     "/details/:id",

@@ -16,7 +16,7 @@ const projectSchema = new mongoose.Schema(
 
         type: {
             type: String,
-            enum: ["video", "social", "web", "podcast", "erp", "other"],
+            enum: ["video", "graphics", "social", "web", "podcast", "erp", "other"],
             default: "web",
         },
 

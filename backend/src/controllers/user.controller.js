@@ -3,6 +3,11 @@ import jwt from "jsonwebtoken";
 import User from "../models/user.model.js";
 import Department from "../models/department.model.js";
 import Role from "../models/role.model.js";
+import { encrypt, decrypt } from "../utils/encryption.js";
+import { sendOtpEmail } from "../utils/email.js";
+
+const SECRET_KEY = process.env.USER_PASSWORD_SECRET_KEY;
+const OTP_SECRET_KEY = process.env.OTP_SECRET_KEY;
 
 // Create User
 export const createUser = async (req, res) => {
@@ -38,12 +43,13 @@ export const createUser = async (req, res) => {
             });
         }
 
-        const hashedPassword = await bcrypt.hash(password, 10);
+        const { encryptedText, iv } = encrypt(password, SECRET_KEY);
 
         const user = await User.create({
             name,
             email,
-            password: hashedPassword,
+            password: encryptedText,
+            passwordIv: iv,
             type,
             department: department === "" ? undefined : department,
             role: role === "" ? undefined : role,
@@ -214,7 +220,9 @@ export const updateUser = async (req, res) => {
         }
 
         if (req.body.password) {
-            user.password = await bcrypt.hash(req.body.password, 10);
+            const { encryptedText, iv } = encrypt(req.body.password, SECRET_KEY);
+            user.password = encryptedText;
+            user.passwordIv = iv;
         }
 
         user.userId = req.body.userId ?? user.userId;
@@ -314,11 +322,11 @@ export const login = async (req, res) => {
     try {
         const { email, password } = req.body;
 
-        // Find user by email and explicitly select password field
+        // Find user by email and explicitly select password and passwordIv fields
         const user = await User.findOne({
             email,
             isDeleted: false,
-        }).select("+password");
+        }).select("+password +passwordIv");
 
         if (!user) {
             return res.status(401).json({
@@ -335,7 +343,28 @@ export const login = async (req, res) => {
         }
 
         // Compare password
-        const isMatch = await bcrypt.compare(password, user.password);
+        let isMatch = false;
+
+        if (!user.passwordIv) {
+            // Existing user with bcrypt password - compare and migrate
+            isMatch = await bcrypt.compare(password, user.password);
+            if (isMatch) {
+                try {
+                    const { encryptedText, iv } = encrypt(password, SECRET_KEY);
+                    user.password = encryptedText;
+                    user.passwordIv = iv;
+                    await user.save();
+                    console.log(`[Migration] User ${user.email} password migrated from Bcrypt to AES-256-CBC.`);
+                } catch (migrationError) {
+                    console.error("Failed to migrate user password to AES:", migrationError);
+                }
+            }
+        } else {
+            // New or migrated user with AES encrypted password
+            const decryptedPassword = decrypt(user.password, user.passwordIv, SECRET_KEY);
+            isMatch = password === decryptedPassword;
+        }
+
         if (!isMatch) {
             return res.status(401).json({
                 success: false,
@@ -442,7 +471,9 @@ export const updateProfile = async (req, res) => {
         }
 
         if (req.body.password) {
-            user.password = await bcrypt.hash(req.body.password, 10);
+            const { encryptedText, iv } = encrypt(req.body.password, SECRET_KEY);
+            user.password = encryptedText;
+            user.passwordIv = iv;
         }
 
         user.name = req.body.name ?? user.name;
@@ -476,4 +507,250 @@ export const logout = (req, res) => {
         success: true,
         message: "Logged out successfully",
     });
+};
+
+// Forgot Password - Request OTP
+export const forgotPassword = async (req, res) => {
+    try {
+        const { email } = req.body;
+
+        const user = await User.findOne({ email, isDeleted: false });
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found",
+            });
+        }
+
+        if (!user.isActive) {
+            return res.status(403).json({
+                success: false,
+                message: "User account is suspended",
+            });
+        }
+
+        // Generate 6-digit numeric OTP
+        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+
+        // Encrypt OTP using AES-256-CBC
+        const { encryptedText, iv } = encrypt(otp, OTP_SECRET_KEY);
+
+        // Store OTP details
+        user.forgotPasswordOtp = encryptedText;
+        user.forgotPasswordOtpIv = iv;
+        user.forgotPasswordOtpExpiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+        user.forgotPasswordOtpAttempts = 0;
+
+        await user.save();
+
+        // Send OTP via email
+        try {
+            await sendOtpEmail(user.email, user.name, otp);
+        } catch (mailError) {
+            console.error("Mail sending failed:", mailError);
+            if (process.env.NODE_ENV !== "production") {
+                console.log(`\n========================================`);
+                console.log(`[DEV MODE ONLY] Verification OTP for ${user.email}: ${otp}`);
+                console.log(`========================================\n`);
+                return res.status(200).json({
+                    success: true,
+                    message: "OTP simulated successfully (logged to server console in dev mode)",
+                });
+            }
+            return res.status(500).json({
+                success: false,
+                message: "Failed to send OTP email. Please try again later.",
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "OTP sent successfully to your email",
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Verify OTP
+export const verifyForgotPasswordOtp = async (req, res) => {
+    try {
+        const { email, otp } = req.body;
+
+        const user = await User.findOne({ email, isDeleted: false });
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found",
+            });
+        }
+
+        if (!user.forgotPasswordOtp || !user.forgotPasswordOtpIv || !user.forgotPasswordOtpExpiresAt) {
+            return res.status(400).json({
+                success: false,
+                message: "No active password reset request found for this user",
+            });
+        }
+
+        // Check expiry
+        if (new Date() > user.forgotPasswordOtpExpiresAt) {
+            return res.status(400).json({
+                success: false,
+                message: "OTP has expired. Please request a new one.",
+            });
+        }
+
+        // Decrypt OTP
+        const decryptedOtp = decrypt(user.forgotPasswordOtp, user.forgotPasswordOtpIv, OTP_SECRET_KEY);
+
+        if (otp !== decryptedOtp) {
+            user.forgotPasswordOtpAttempts += 1;
+
+            if (user.forgotPasswordOtpAttempts >= 5) {
+                user.forgotPasswordOtp = null;
+                user.forgotPasswordOtpIv = null;
+                user.forgotPasswordOtpExpiresAt = null;
+                user.forgotPasswordOtpAttempts = 0;
+                await user.save();
+
+                return res.status(400).json({
+                    success: false,
+                    message: "Too many attempts. Request a new OTP.",
+                });
+            }
+
+            await user.save();
+
+            const remainingAttempts = 5 - user.forgotPasswordOtpAttempts;
+            return res.status(400).json({
+                success: false,
+                message: `Invalid OTP. You have ${remainingAttempts} attempts remaining.`,
+            });
+        }
+
+        // OTP is correct - clear OTP details
+        user.forgotPasswordOtp = null;
+        user.forgotPasswordOtpIv = null;
+        user.forgotPasswordOtpExpiresAt = null;
+        user.forgotPasswordOtpAttempts = 0;
+        await user.save();
+
+        // Generate reset token
+        const resetToken = jwt.sign(
+            {
+                userId: user._id,
+                purpose: "reset-password",
+            },
+            process.env.JWT_SECRET,
+            {
+                expiresIn: "15m",
+            }
+        );
+
+        res.status(200).json({
+            success: true,
+            message: "OTP verified successfully",
+            token: resetToken,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Reset Password
+export const resetPassword = async (req, res) => {
+    try {
+        const authHeader = req.headers.authorization;
+        if (!authHeader || !authHeader.startsWith("Bearer ")) {
+            return res.status(401).json({
+                success: false,
+                message: "Authentication token required",
+            });
+        }
+
+        const token = authHeader.split(" ")[1];
+        let decoded;
+        try {
+            decoded = jwt.verify(token, process.env.JWT_SECRET);
+        } catch (error) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid or expired reset token",
+            });
+        }
+
+        if (decoded.purpose !== "reset-password") {
+            return res.status(403).json({
+                success: false,
+                message: "Invalid token purpose",
+            });
+        }
+
+        const { password } = req.body;
+        const { encryptedText, iv } = encrypt(password, SECRET_KEY);
+
+        const user = await User.findById(decoded.userId);
+        if (!user || user.isDeleted) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found",
+            });
+        }
+
+        user.password = encryptedText;
+        user.passwordIv = iv;
+        await user.save();
+
+        res.status(200).json({
+            success: true,
+            message: "Password reset successfully",
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Decrypt User Password (Super Admin only)
+export const decryptUserPassword = async (req, res) => {
+    try {
+        const user = await User.findOne({
+            _id: req.params.userId,
+            isDeleted: false,
+        }).select("+password +passwordIv");
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found",
+            });
+        }
+
+        if (!user.passwordIv) {
+            return res.status(400).json({
+                success: false,
+                message: "Password is stored as a non-decryptable hash. It will be encrypted after the user's next login.",
+            });
+        }
+
+        const decryptedPassword = decrypt(user.password, user.passwordIv, SECRET_KEY);
+
+        res.status(200).json({
+            success: true,
+            password: decryptedPassword,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
 };

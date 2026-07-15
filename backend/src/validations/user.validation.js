@@ -36,3 +36,22 @@ export const loginSchema = z.object({
         password: z.string().min(1, "Password is required"),
     }),
 });
+
+export const forgotPasswordSchema = z.object({
+    body: z.object({
+        email: z.string().email("Invalid email format"),
+    }),
+});
+
+export const verifyForgotPasswordOtpSchema = z.object({
+    body: z.object({
+        email: z.string().email("Invalid email format"),
+        otp: z.string().regex(/^\d{6}$/, "OTP must be exactly 6 numeric digits"),
+    }),
+});
+
+export const resetPasswordSchema = z.object({
+    body: z.object({
+        password: z.string().min(6, "Password must be at least 6 characters"),
+    }),
+});

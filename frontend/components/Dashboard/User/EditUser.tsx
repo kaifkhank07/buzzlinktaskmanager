@@ -4,9 +4,11 @@ import React, { useState, useEffect } from "react";
 import { useUserStore } from "@/context/UserContext";
 import axios from "axios";
 import { toast } from "react-toastify";
+import { Eye, EyeOff } from "lucide-react";
 
 export default function EditUser({ userId, onClose }: { userId: string; onClose: () => void }) {
   const { users, updateUser, userLoading, getUsers, backendUrl } = useUserStore();
+  const [showPassword, setShowPassword] = useState(false);
 
   const userToEdit = users.find((u) => u._id === userId);
 
@@ -99,17 +101,26 @@ export default function EditUser({ userId, onClose }: { userId: string; onClose:
           placeholder="john@example.com"
         />
       </div>
-      <div>
+      {/* <div>
         <label className="block text-sm text-white/60 mb-2">Password (Leave blank to keep unchanged)</label>
-        <input
-          type="password"
-          name="password"
-          value={formData.password}
-          onChange={handleChange}
-          className={inputClass}
-          placeholder="••••••••"
-        />
-      </div>
+        <div className="relative">
+          <input
+            type={showPassword ? "text" : "password"}
+            name="password"
+            value={formData.password}
+            onChange={handleChange}
+            className={`${inputClass} pr-12`}
+            placeholder="••••••••"
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((prev) => !prev)}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white transition cursor-pointer"
+          >
+            {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+          </button>
+        </div>
+      </div> */}
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label className="block text-sm text-white/60 mb-2">Type <span className="text-red-500">*</span></label>

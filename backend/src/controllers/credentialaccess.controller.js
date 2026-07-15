@@ -1,24 +1,8 @@
 import CredentialAccess from "../models/credentialaccess.model.js";
 import Credential from "../models/credential.model.js";
-
-import crypto from "crypto";
+import { decrypt } from "../utils/encryption.js";
 
 const SECRET_KEY = process.env.CREDENTIAL_SECRET_KEY;
-
-const decryptPassword = (encryptedPassword, encryptedIv) => {
-    if (!encryptedPassword || !encryptedIv) return "";
-
-    const decipher = crypto.createDecipheriv(
-        "aes-256-cbc",
-        Buffer.from(SECRET_KEY),
-        Buffer.from(encryptedIv, "hex")
-    );
-
-    let decrypted = decipher.update(encryptedPassword, "hex", "utf8");
-    decrypted += decipher.final("utf8");
-
-    return decrypted;
-};
 
 // Create Credential Access
 export const createCredentialAccess = async (req, res) => {
@@ -322,9 +306,10 @@ export const getMyCredentialAccesses = async (req, res) => {
                     ...item.toObject(),
                     credential: {
                         ...credential,
-                        password: decryptPassword(
+                        password: decrypt(
                             credential.encryptedPassword,
-                            credential.encryptedIv
+                            credential.encryptedIv,
+                            SECRET_KEY
                         ),
                     },
                 };

@@ -17,7 +17,7 @@ export default function CreateProject({ onClose }: { onClose: () => void }) {
   const [formData, setFormData] = useState({
     name: "",
     description: "",
-    type: "web" as "video" | "social" | "web" | "podcast" | "erp" | "other",
+    type: "web" as "video" | "graphics" | "social" | "web" | "podcast" | "erp" | "other",
     status: "active" as "active" | "on-hold" | "completed",
     startDate: "",
     endDate: "",
@@ -80,6 +80,7 @@ export default function CreateProject({ onClose }: { onClose: () => void }) {
           <select name="type" value={formData.type} onChange={handleChange} className={inputClass}>
             <option value="web" className="bg-[#12151c]">Web</option>
             <option value="video" className="bg-[#12151c]">Video</option>
+            <option value="graphics" className="bg-[#12151c]">Graphics</option>
             <option value="social" className="bg-[#12151c]">Social</option>
             <option value="podcast" className="bg-[#12151c]">Podcast</option>
             <option value="erp" className="bg-[#12151c]">ERP</option>

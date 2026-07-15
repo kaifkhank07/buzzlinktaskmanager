@@ -8,39 +8,150 @@ import Loading from "@/components/Dashboard/Utils/Loading";
 import CreateProject from "@/components/Dashboard/Project/CreateProject";
 import EditProject from "@/components/Dashboard/Project/EditProject";
 import ConfirmModal from "@/components/Dashboard/Utils/ConfirmModal";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 
 export default function ListProject() {
   const router = useRouter();
-  const { projects, getProjects, projectLoading, deleteProject } = useProjectStore();
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const { projects, getProjects, projectLoading, deleteProject, totalProjects } = useProjectStore();
 
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
+  // Pagination & Filtering State
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("");
+  const [type, setType] = useState("");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+
   useEffect(() => {
-    getProjects();
-  }, []);
+    const timeout = setTimeout(() => {
+      fetchFilteredProjects();
+    }, 300);
+    return () => clearTimeout(timeout);
+  }, [search, status, type, page, limit]);
+
+  const fetchFilteredProjects = () => {
+    getProjects({
+      search,
+      status,
+      type,
+      page,
+      limit,
+    });
+  };
+
+  const handleFilterChange = (setter: Function, value: any) => {
+    setter(value);
+    setPage(1); // Reset page on filter changes
+  };
+
+  const totalPages = Math.ceil(totalProjects / limit) || 1;
+
+  const projectTypes = [
+    { id: "video", label: "Video" },
+    { id: "graphics", label: "Graphics" },
+    { id: "social", label: "Social" },
+    { id: "web", label: "Web" },
+    { id: "podcast", label: "Podcast" },
+    { id: "erp", label: "ERP" },
+    { id: "other", label: "Other" },
+  ];
 
   return (
-    <section className="min-h-screen overflow-hidden bg-[#0c0f14] text-white">
+    <div className="overflow-hidden bg-[#0c0f14] text-white flex flex-col min-h-screen">
       {/* HEADER */}
-      <div className="relative z-10 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-white/5 px-4 py-5 sm:px-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 px-6 pt-6">
         <div>
           <h2 className="text-2xl sm:text-3xl font-bold text-white">Projects</h2>
-          <p className="text-sm sm:text-base text-zinc-400">Manage your projects</p>
+          <p className="text-sm sm:text-base text-zinc-400 mt-1">Manage all your projects</p>
         </div>
         <button
           onClick={() => setIsModalOpen(true)}
-          className="px-6 py-3 rounded-xl bg-white text-black font-semibold hover:bg-white/90 transition cursor-pointer"
+          className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white text-black font-semibold hover:bg-white/90 transition cursor-pointer"
         >
-          Add New Project
+          <Plus size={18} />
+          <span>Add Project</span>
         </button>
       </div>
 
-      {/* Loading */}
+      {/* FILTERS */}
+      <div className="px-4 sm:px-6 py-4 border-b border-white/5 bg-[#0c0f14] shrink-0">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Search */}
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">
+              Search
+            </label>
+            <input
+              type="text"
+              placeholder="Search by name..."
+              value={search}
+              onChange={(e) => handleFilterChange(setSearch, e.target.value)}
+              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition placeholder:text-white/30 focus:border-white/20"
+            />
+          </div>
+
+          {/* Status */}
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">
+              Status
+            </label>
+            <select
+              value={status}
+              onChange={(e) => handleFilterChange(setStatus, e.target.value)}
+              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+            >
+              <option value="" className="bg-[#12151c]">All Statuses</option>
+              <option value="active" className="bg-[#12151c]">Active</option>
+              <option value="on-hold" className="bg-[#12151c]">On Hold</option>
+              <option value="completed" className="bg-[#12151c]">Completed</option>
+            </select>
+          </div>
+
+          {/* Type */}
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">
+              Type
+            </label>
+            <select
+              value={type}
+              onChange={(e) => handleFilterChange(setType, e.target.value)}
+              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+            >
+              <option value="" className="bg-[#12151c]">All Types</option>
+              {projectTypes.map((t) => (
+                <option key={t.id} value={t.id} className="bg-[#12151c]">{t.label}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Limit / Page Size */}
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">
+              Projects Per Page
+            </label>
+            <select
+              value={limit}
+              onChange={(e) => handleFilterChange(setLimit, Number(e.target.value))}
+              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+            >
+              <option value={5} className="bg-[#12151c]">5</option>
+              <option value={10} className="bg-[#12151c]">10</option>
+              <option value={20} className="bg-[#12151c]">20</option>
+              <option value={50} className="bg-[#12151c]">50</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {/* TABLE */}
       {projectLoading && projects.length === 0 ? (
-        <Loading />
+        <div className="py-12 flex justify-center">
+          <Loading />
+        </div>
       ) : (
         <div className="p-6">
           <div className="overflow-x-auto border border-white/10 rounded-xl bg-white/[0.02]">
@@ -60,11 +171,12 @@ export default function ListProject() {
                     <td className="px-6 py-4 font-medium text-white">{project.name}</td>
                     <td className="px-6 py-4 capitalize">{project.type}</td>
                     <td className="px-6 py-4">
-                      <span className={`px-2 py-1 rounded text-xs ${project.status === "active" ? "bg-green-500/10 text-green-500" :
+                      <span className={`px-2 py-1 rounded text-xs capitalize ${
+                        project.status === "active" ? "bg-green-500/10 text-green-500" :
                         project.status === "on-hold" ? "bg-amber-500/10 text-amber-500" :
-                          "bg-blue-500/10 text-blue-500"
-                        }`}>
-                        {project.status}
+                        "bg-blue-500/10 text-blue-500"
+                      }`}>
+                        {project.status.replace("-", " ")}
                       </span>
                     </td>
                     <td className="px-6 py-4">
@@ -112,32 +224,80 @@ export default function ListProject() {
               </tbody>
             </table>
           </div>
+
+          {/* PAGINATION CONTROLS */}
+          {totalProjects > 0 && (
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 px-2">
+              <span className="text-sm text-zinc-400">
+                Showing {Math.min((page - 1) * limit + 1, totalProjects)} - {Math.min(page * limit, totalProjects)} of {totalProjects} projects
+              </span>
+              
+              <div className="flex items-center gap-3">
+                <button
+                  disabled={page === 1 || projectLoading}
+                  onClick={() => setPage((prev) => prev - 1)}
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-sm font-semibold text-zinc-300 hover:text-white disabled:opacity-40 transition cursor-pointer"
+                >
+                  <ChevronLeft size={16} />
+                  <span>Previous</span>
+                </button>
+                
+                <span className="text-sm text-zinc-400">
+                  Page {page} of {totalPages}
+                </span>
+
+                <button
+                  disabled={page === totalPages || projectLoading}
+                  onClick={() => setPage((prev) => prev + 1)}
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-sm font-semibold text-zinc-300 hover:text-white disabled:opacity-40 transition cursor-pointer"
+                >
+                  <span>Next</span>
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
       {/* Create Modal */}
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Add New Project">
-        <CreateProject onClose={() => setIsModalOpen(false)} />
+        <CreateProject
+          onClose={() => {
+            setIsModalOpen(false);
+            fetchFilteredProjects();
+          }}
+        />
       </Modal>
 
       {/* Edit Modal */}
       <Modal isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} title="Edit Project">
-        {selectedProjectId && <EditProject projectId={selectedProjectId} onClose={() => setIsEditModalOpen(false)} />}
+        {selectedProjectId && (
+          <EditProject
+            projectId={selectedProjectId}
+            onClose={() => {
+              setIsEditModalOpen(false);
+              fetchFilteredProjects();
+            }}
+          />
+        )}
       </Modal>
 
       {/* Delete Confirm Modal */}
       <ConfirmModal
         isOpen={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
-        onConfirm={() => {
+        onConfirm={async () => {
           if (selectedProjectId) {
-            deleteProject(selectedProjectId);
+            await deleteProject(selectedProjectId);
+            setIsDeleteModalOpen(false);
+            fetchFilteredProjects();
           }
         }}
         title="Delete Project"
         message="Are you sure you want to delete this project? This action cannot be undone."
         confirmText="Delete Project"
       />
-    </section>
+    </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import React from "react";
 import { useAuthStore } from "@/context/AuthContext";
+import { LayoutDashboard } from "lucide-react";
 
 export default function Dashboard() {
   const { profile } = useAuthStore();
@@ -19,9 +20,16 @@ export default function Dashboard() {
         </p>
       </div>
 
-      <div className="max-w-6xl mx-auto py-8">
-        <h1 className="text-2xl font-bold text-white">Dashboard</h1>
+      <div className="p-6">
+        <div className="bg-[#12151c] border border-white/5 rounded-2xl py-16 flex flex-col items-center">
+          <LayoutDashboard size={50} className="text-white/20 mb-4" />
+
+          <p className="text-zinc-400">
+            Dashboard data will be updated soon.
+          </p>
+        </div>
       </div>
+
     </section>
   );
 }

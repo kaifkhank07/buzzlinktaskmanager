@@ -1,18 +1,77 @@
-import React from "react";
-import { Metadata } from "next";
+"use client";
+
+import React, { useState } from "react";
 import MyTaskList from "@/components/Dashboard/Task/MyTaskList";
 import MyTaskKanbanList from "@/components/Dashboard/Task/MyTaskKanbanList";
+import MyTaskCalendar from "@/components/Dashboard/Task/MyTaskCalendar";
 
-export const metadata: Metadata = {
-  title: "My Tasks",
-  description: "View and manage tasks assigned specifically to you.",
-};
+export default function MyTasksPage() {
+  const [selectedView, setSelectedView] = useState<"kanban" | "table" | "calendar">("kanban");
+  const [refreshKey, setRefreshKey] = useState(0);
 
-export default function page() {
   return (
-    <>
-      {/* <MyTaskList /> */}
-      <MyTaskKanbanList/>
-    </>
+    <section className="min-h-screen bg-[#0c0f14] text-white">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 px-6 pt-6">
+        <div>
+          <h2 className="text-2xl sm:text-3xl font-bold text-white">
+            My Tasks
+          </h2>
+          <p className="text-sm sm:text-base text-zinc-400 mt-1">
+            View and manage tasks assigned specifically to you.
+          </p>
+        </div>
+
+        <div className="flex justify-end items-center gap-3">
+          <div className="flex items-end self-start sm:self-auto h-full">
+            <div className="flex rounded-xl bg-white/[0.03] p-1 border border-white/10">
+              <button
+                onClick={() => setSelectedView("kanban")}
+                className={`rounded-lg px-4 py-2 text-sm font-semibold transition cursor-pointer ${
+                  selectedView === "kanban"
+                    ? "bg-white text-black"
+                    : "text-zinc-400 hover:text-white"
+                }`}
+              >
+                Kanban
+              </button>
+              <button
+                onClick={() => setSelectedView("table")}
+                className={`rounded-lg px-4 py-2 text-sm font-semibold transition cursor-pointer ${
+                  selectedView === "table"
+                    ? "bg-white text-black"
+                    : "text-zinc-400 hover:text-white"
+                }`}
+              >
+                Table
+              </button>
+              <button
+                onClick={() => setSelectedView("calendar")}
+                className={`rounded-lg px-4 py-2 text-sm font-semibold transition cursor-pointer ${
+                  selectedView === "calendar"
+                    ? "bg-white text-black"
+                    : "text-zinc-400 hover:text-white"
+                }`}
+              >
+                Calendar
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Views */}
+      <div>
+        {selectedView === "table" && (
+          <MyTaskList refreshKey={refreshKey} />
+        )}
+        {selectedView === "kanban" && (
+          <MyTaskKanbanList refreshKey={refreshKey} />
+        )}
+        {selectedView === "calendar" && (
+          <MyTaskCalendar refreshKey={refreshKey} />
+        )}
+      </div>
+    </section>
   );
 }

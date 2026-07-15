@@ -6,19 +6,16 @@ import {
   Trash2,
   Eye,
   EyeOff,
-  // Github,
-  Database,
-  Cloud,
-  // Figma,
-  Server,
   Globe,
   KeyRound,
+  Plus,
 } from "lucide-react";
 import { toast } from "react-toastify";
 
 import { useProjectStore } from "@/context/ProjectContext";
 import { useCredentialStore } from "@/context/CredentialContext";
 import { useAuthStore } from "@/context/AuthContext";
+import Modal from "@/components/Dashboard/Utils/Modal";
 
 interface CredentialForm {
   templateId: string;
@@ -28,89 +25,6 @@ interface CredentialForm {
   password: string;
   url: string;
 }
-
-// const templates = [
-//   {
-//     id: "github",
-//     name: "GitHub",
-//     description: "GitHub Repository Credentials",
-//     url: "https://github.com",
-//     // icon: Github,
-//     icon: Server,
-//   },
-//   {
-//     id: "figma",
-//     name: "Figma",
-//     description: "Figma Workspace Credentials",
-//     url: "https://figma.com",
-//     // icon: Figma,
-//     icon: Server,
-//   },
-//   {
-//     id: "aws",
-//     name: "AWS",
-//     description: "AWS Console Credentials",
-//     url: "https://console.aws.amazon.com",
-//     icon: Cloud,
-//   },
-//   {
-//     id: "firebase",
-//     name: "Firebase",
-//     description: "Firebase Console Credentials",
-//     url: "https://console.firebase.google.com",
-//     icon: Cloud,
-//   },
-//   {
-//     id: "database",
-//     name: "Database",
-//     description: "Production / Staging Database",
-//     url: "",
-//     icon: Database,
-//   },
-//   {
-//     id: "mongodb",
-//     name: "MongoDB Atlas",
-//     description: "MongoDB Atlas Credentials",
-//     url: "https://cloud.mongodb.com",
-//     icon: Database,
-//   },
-//   {
-//     id: "cloudinary",
-//     name: "Cloudinary",
-//     description: "Cloudinary Dashboard",
-//     url: "https://cloudinary.com",
-//     icon: Cloud,
-//   },
-//   {
-//     id: "vercel",
-//     name: "Vercel",
-//     description: "Deployment Credentials",
-//     url: "https://vercel.com",
-//     icon: Globe,
-//   },
-//   {
-//     id: "railway",
-//     name: "Railway",
-//     description: "Railway Project Credentials",
-//     url: "https://railway.app",
-//     icon: Server,
-//   },
-//   {
-//     id: "openai",
-//     name: "OpenAI",
-//     description: "OpenAI API Key",
-//     url: "https://platform.openai.com",
-//     icon: KeyRound,
-//   },
-//   {
-//     id: "custom",
-//     name: "Custom",
-//     description: "Custom Credential",
-//     url: "",
-//     icon: KeyRound,
-//   },
-// ];
-
 
 const templates = [
   {
@@ -134,14 +48,10 @@ const templates = [
     url: "",
     icon: KeyRound,
   },
-]
+];
 
 export default function ProjectCredential() {
   const { projects, getProjects } = useProjectStore();
-  const [activeTab, setActiveTab] = useState<"templates" | "credentials">(
-    "templates"
-  );
-
   const {
     createMultipleCredentials,
     credentialLoading,
@@ -150,27 +60,41 @@ export default function ProjectCredential() {
   const profile = useAuthStore((state) => state.profile);
 
   const [projectId, setProjectId] = useState("");
-
   const [credentials, setCredentials] = useState<CredentialForm[]>([]);
 
-  const [showPassword, setShowPassword] = useState<
-    Record<number, boolean>
-  >({});
+  // Mask/unmask password on card list items
+  const [showPasswordList, setShowPasswordList] = useState<Record<number, boolean>>({});
+
+  // Template Type selector modal state
+  const [isTypeModalOpen, setIsTypeModalOpen] = useState(false);
+  const [selectedTemplateId, setSelectedTemplateId] = useState(templates[0].id);
 
   useEffect(() => {
     getProjects();
   }, []);
 
-  const addTemplate = (
-    template: (typeof templates)[number]
-  ) => {
-    const alreadyExists = credentials.some(
-      (item) => item.templateId === template.id
-    );
-
-    if (alreadyExists) {
-      toast.warning("Credential already added.");
+  const handleOpenTypeModal = () => {
+    if (!projectId) {
+      toast.error("Please select a project first.");
       return;
+    }
+    setSelectedTemplateId(templates[0].id);
+    setIsTypeModalOpen(true);
+  };
+
+  const addTemplate = (templateId: string) => {
+    const template = templates.find((t) => t.id === templateId);
+    if (!template) return;
+
+    // Check duplicate if not custom
+    if (template.id !== "custom") {
+      const alreadyExists = credentials.some(
+        (item) => item.templateId === template.id
+      );
+      if (alreadyExists) {
+        toast.warning(`${template.name} credential is already added.`);
+        return;
+      }
     }
 
     setCredentials((prev) => [
@@ -184,12 +108,12 @@ export default function ProjectCredential() {
         url: template.url,
       },
     ]);
+    toast.success(`${template.name} credential card added to list.`);
   };
 
   const removeCredential = (index: number) => {
-    setCredentials((prev) =>
-      prev.filter((_, i) => i !== index)
-    );
+    setCredentials((prev) => prev.filter((_, i) => i !== index));
+    toast.info("Credential removed from list.");
   };
 
   const updateField = (
@@ -199,18 +123,16 @@ export default function ProjectCredential() {
   ) => {
     setCredentials((prev) => {
       const copy = [...prev];
-
       copy[index] = {
         ...copy[index],
         [field]: value,
       };
-
       return copy;
     });
   };
 
-  const togglePassword = (index: number) => {
-    setShowPassword((prev) => ({
+  const togglePasswordList = (index: number) => {
+    setShowPasswordList((prev) => ({
       ...prev,
       [index]: !prev[index],
     }));
@@ -227,17 +149,28 @@ export default function ProjectCredential() {
       return;
     }
 
-    const payload = credentials.filter(
-      (item) =>
-        item.username ||
-        item.password ||
-        item.url
-    );
-
-    if (!payload.length) {
-      toast.error("Please fill at least one credential.");
+    // Validation: make sure Name is filled for all items
+    const missingNames = credentials.some((item) => !item.name.trim());
+    if (missingNames) {
+      toast.error("All credential cards must have a Name.");
       return;
     }
+
+    // Validation: make sure all names are unique
+    const names = credentials.map((c) => c.name.trim());
+    const hasDuplicateNames = new Set(names).size !== names.length;
+    if (hasDuplicateNames) {
+      toast.error("All credentials must have unique names. Duplicate names are not allowed.");
+      return;
+    }
+
+    const payload = credentials.map((item) => ({
+      name: item.name.trim(),
+      description: item.description.trim(),
+      username: item.username.trim(),
+      password: item.password.trim(),
+      url: item.url.trim(),
+    }));
 
     try {
       await createMultipleCredentials({
@@ -246,312 +179,265 @@ export default function ProjectCredential() {
         credentials: payload,
       });
 
-      toast.success("Credentials created successfully.");
-
+      toast.success("All credentials saved successfully to the backend!");
       setProjectId("");
       setCredentials([]);
-      setShowPassword({});
+      setShowPasswordList({});
     } catch (error) {
       console.error(error);
     }
   };
 
-
   return (
-    <section className="min-h-screen bg-[#0c0f14] text-white p-6 md:p-8">
-
+    <section className="min-h-screen bg-[#0c0f14] text-white p-6 md:p-8 flex flex-col">
       {/* Header */}
-      <div className="mb-8">
-
-        <h1 className="text-3xl font-bold">
-          Project Credentials
-        </h1>
-
-        <p className="mt-2 text-zinc-400">
-          Select a project, choose credential templates, and save them all at once.
-        </p>
-
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+        <div>
+          <h1 className="text-3xl font-bold">Project Credentials</h1>
+          <p className="mt-2 text-zinc-400">
+            Select a project, choose credential templates, configure details inline, and save them.
+          </p>
+        </div>
       </div>
 
       {/* Project Selection */}
-      <div className="rounded-2xl border border-white/10 bg-[#12151c] p-6">
-
+      <div className="rounded-2xl border border-white/10 bg-[#12151c] p-6 mb-8 shrink-0">
         <label className="mb-3 block text-sm font-medium text-zinc-300">
           Project
         </label>
-
         <select
           value={projectId}
           onChange={(e) => setProjectId(e.target.value)}
-          className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 outline-none transition focus:border-blue-500"
+          className="w-full rounded-xl border border-white/10 bg-[#12151c] text-white px-4 py-3 outline-none transition focus:border-blue-500"
         >
           <option value="">Select Project</option>
-
           {projects.map((project) => (
-            <option
-              key={project._id}
-              value={project._id}
-            >
+            <option key={project._id} value={project._id}>
               {project.name}
             </option>
           ))}
-
         </select>
-
       </div>
 
-      {/* <div className="mt-8 flex gap-3 border-b border-white/10">
+      {/* Main Body */}
+      <div className="flex-1">
+        {!projectId ? (
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 bg-[#12151c]/30 p-12 text-center h-[30vh]">
+            <KeyRound size={40} className="text-zinc-500 mb-4" />
+            <h3 className="text-lg font-semibold text-white">Select a Project First</h3>
+            <p className="text-sm text-zinc-400 mt-2 max-w-sm">
+              Please choose a project from the selector above to manage credentials.
+            </p>
+          </div>
+        ) : credentials.length === 0 ? (
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 bg-[#12151c]/30 p-12 text-center h-[30vh]">
+            <Plus size={40} className="text-zinc-500 mb-4" />
+            <h3 className="text-lg font-semibold text-white">No Credentials Added</h3>
+            <p className="text-sm text-zinc-400 mt-2 mb-6 max-w-sm">
+              Click the 'Add Credential' button above to select a template and configure it.
+            </p>
+            <button
+              onClick={handleOpenTypeModal}
+              className="flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 font-semibold text-black transition hover:bg-white/90 cursor-pointer"
+            >
+              <Plus size={18} />
+              <span>Add Credential</span>
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            <h2 className="text-lg font-semibold border-b border-white/10 pb-2 mb-4">Added Credentials ({credentials.length})</h2>
 
-        <button
-          onClick={() => setActiveTab("templates")}
-          className={`px-5 py-3 text-sm font-medium transition ${activeTab === "templates"
-              ? "border-b-2 border-blue-500 text-white"
-              : "text-zinc-500 hover:text-white"
-            }`}
-        >
-          Templates
-        </button>
+            <div className="grid gap-6 grid-cols-1 md:grid-cols-2">
+              {credentials.map((credential, index) => {
+                const iconMap: Record<string, any> = {
+                  facebook: Globe,
+                  instagram: Globe,
+                  custom: KeyRound,
+                };
+                const Icon = iconMap[credential.templateId] || KeyRound;
 
-        <button
-          onClick={() => setActiveTab("credentials")}
-          className={`px-5 py-3 text-sm font-medium transition ${activeTab === "credentials"
-              ? "border-b-2 border-blue-500 text-white"
-              : "text-zinc-500 hover:text-white"
-            }`}
-        >
-          Added Credentials ({credentials.length})
-        </button>
-
-      </div> */}
-
-      {/* Template Grid */}
-      <div className="mt-8">
-
-        <h2 className="mb-4 text-lg font-semibold">
-          Choose Credential Type
-        </h2>
-
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-
-          {templates.map((template) => {
-
-            const Icon = template.icon;
-
-            const exists = credentials.some(
-              (item) => item.templateId === template.id
-            );
-
-            return (
-
-              <button
-                key={template.id}
-                type="button"
-                disabled={exists}
-                onClick={() => addTemplate(template)}
-                className={`rounded-2xl border p-5 text-left transition
-                ${exists
-                    ? "cursor-not-allowed border-green-500 bg-green-500/10"
-                    : "border-white/10 bg-[#12151c] hover:border-blue-500 hover:bg-blue-500/10"
-                  }`}
-              >
-
-                <Icon
-                  size={28}
-                  className="mb-4 text-blue-400"
-                />
-
-                <h3 className="font-semibold">
-                  {template.name}
-                </h3>
-
-                <p className="mt-2 text-xs text-zinc-400">
-                  {template.description}
-                </p>
-
-              </button>
-
-            );
-
-          })}
-
-        </div>
-
-      </div>
-
-      {/* Credential Forms */}
-      <div className="mt-10 space-y-6">
-
-        {credentials.map((credential, index) => (
-
-          <div
-            key={index}
-            className="rounded-2xl border border-white/10 bg-[#12151c] p-6"
-          >
-
-            <div className="mb-6 flex items-start justify-between">
-
-              <div>
-
-                <h2 className="text-xl font-semibold">
-                  {credential.name}
-                </h2>
-
-                <p className="mt-1 text-sm text-zinc-400">
-                  {credential.description}
-                </p>
-
-              </div>
-
-              <button
-                type="button"
-                onClick={() => removeCredential(index)}
-                className="rounded-lg border border-red-500 p-2 text-red-400 transition hover:bg-red-500 hover:text-white"
-              >
-                <Trash2 size={18} />
-              </button>
-
-            </div>
-
-
-            <div className="grid gap-6 md:grid-cols-2">
-
-              {/* Name */}
-
-              <div>
-                <label className="mb-2 block text-sm text-zinc-400">
-                  Name
-                </label>
-
-                <input
-                  value={credential.name}
-                  readOnly={credential.templateId !== "custom"}
-                  onChange={(e) =>
-                    updateField(index, "name", e.target.value)
-                  }
-                  placeholder="Credential Name"
-                  className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 outline-none focus:border-blue-500"
-                />
-              </div>
-
-              {/* URL */}
-
-              <div>
-                <label className="mb-2 block text-sm text-zinc-400">
-                  URL
-                </label>
-
-                <input
-                  value={credential.url}
-                  onChange={(e) =>
-                    updateField(index, "url", e.target.value)
-                  }
-                  placeholder="https://example.com"
-                  className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 outline-none focus:border-blue-500"
-                />
-              </div>
-
-              {/* Description */}
-
-              <div className="md:col-span-2">
-                <label className="mb-2 block text-sm text-zinc-400">
-                  Description
-                </label>
-
-                <textarea
-                  rows={2}
-                  readOnly={credential.templateId !== "custom"}
-                  value={credential.description}
-                  onChange={(e) =>
-                    updateField(index, "description", e.target.value)
-                  }
-                  placeholder="Description"
-                  className="w-full resize-none rounded-xl border border-white/10 bg-white/5 px-4 py-3 outline-none focus:border-blue-500"
-                />
-              </div>
-
-              {/* Username */}
-
-              <div>
-                <label className="mb-2 block text-sm text-zinc-400">
-                  Username / Email
-                </label>
-
-                <input
-                  value={credential.username}
-                  onChange={(e) =>
-                    updateField(index, "username", e.target.value)
-                  }
-                  placeholder="admin@example.com"
-                  className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 outline-none focus:border-blue-500"
-                />
-              </div>
-
-              {/* Password */}
-
-              <div>
-                <label className="mb-2 block text-sm text-zinc-400">
-                  Password / Secret
-                </label>
-
-                <div className="relative">
-
-                  <input
-                    type={
-                      showPassword[index]
-                        ? "text"
-                        : "password"
-                    }
-                    value={credential.password}
-                    onChange={(e) =>
-                      updateField(index, "password", e.target.value)
-                    }
-                    placeholder="••••••••"
-                    className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 pr-12 outline-none focus:border-blue-500"
-                  />
-
-                  <button
-                    type="button"
-                    onClick={() => togglePassword(index)}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white"
+                return (
+                  <div
+                    key={index}
+                    className="rounded-2xl border border-white/10 bg-[#12151c] p-6"
                   >
-                    {showPassword[index] ? (
-                      <EyeOff size={18} />
-                    ) : (
-                      <Eye size={18} />
-                    )}
-                  </button>
+                    {/* Card Header */}
+                    <div className="flex items-center justify-between gap-4 mb-6">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2.5 rounded-lg bg-white/5 border border-white/10 text-blue-400">
+                          <Icon size={20} />
+                        </div>
+                        <div>
+                          <h3 className="text-base font-bold text-white leading-tight capitalize">
+                            {credential.templateId} Type
+                          </h3>
+                        </div>
+                      </div>
 
-                </div>
+                      <button
+                        type="button"
+                        onClick={() => removeCredential(index)}
+                        className="p-2 border border-white/10 rounded-lg text-red-400 hover:bg-white/5 transition cursor-pointer"
+                        title="Remove credential"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
 
-              </div>
+                    {/* Card Fields */}
+                    <div className="space-y-4">
+                      {/* Name */}
+                      <div>
+                        <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                          Credential Name
+                        </label>
+                        <input
+                          type="text"
+                          value={credential.name}
+                          onChange={(e) => updateField(index, "name", e.target.value)}
+                          placeholder="e.g. Facebook Main Page"
+                          className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 outline-none focus:border-blue-500 text-white text-sm"
+                        />
+                      </div>
 
+                      {/* URL */}
+                      <div>
+                        <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                          URL
+                        </label>
+                        <input
+                          type="text"
+                          value={credential.url}
+                          onChange={(e) => updateField(index, "url", e.target.value)}
+                          placeholder="https://example.com"
+                          className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 outline-none focus:border-blue-500 text-white text-sm"
+                        />
+                      </div>
+
+                      {/* Description */}
+                      <div>
+                        <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                          Description
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={credential.description}
+                          onChange={(e) => updateField(index, "description", e.target.value)}
+                          placeholder="Description"
+                          className="w-full resize-none rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 outline-none focus:border-blue-500 text-white text-sm"
+                        />
+                      </div>
+
+                      {/* Username */}
+                      <div>
+                        <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                          Username / Email
+                        </label>
+                        <input
+                          type="text"
+                          value={credential.username}
+                          onChange={(e) => updateField(index, "username", e.target.value)}
+                          placeholder="admin@example.com"
+                          className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 outline-none focus:border-blue-500 text-white text-sm"
+                        />
+                      </div>
+
+                      {/* Password */}
+                      <div>
+                        <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                          Password / Secret
+                        </label>
+                        <div className="relative">
+                          <input
+                            type={showPasswordList[index] ? "text" : "password"}
+                            value={credential.password}
+                            onChange={(e) => updateField(index, "password", e.target.value)}
+                            placeholder="••••••••"
+                            className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 pr-12 outline-none focus:border-blue-500 text-white text-sm font-mono"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => togglePasswordList(index)}
+                            className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white cursor-pointer"
+                          >
+                            {showPasswordList[index] ? <EyeOff size={16} /> : <Eye size={16} />}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
 
+            {/* Footer Actions */}
+            <div className="mt-10 flex justify-end gap-4">
+              <button
+                onClick={handleOpenTypeModal}
+                className="flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 font-semibold text-black transition hover:bg-white/90 cursor-pointer shrink-0"
+              >
+                <Plus size={18} />
+                <span>Add Credential</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleSubmit}
+                disabled={credentialLoading}
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 font-semibold text-black transition hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+              >
+                <Save size={18} />
+                {credentialLoading ? "Saving..." : "Save All Credentials"}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Select Type Dialog */}
+      <Modal
+        isOpen={isTypeModalOpen}
+        onClose={() => setIsTypeModalOpen(false)}
+        title="Select Credential Type"
+      >
+        <div className="p-4 space-y-6">
+          <div>
+            <label className="block text-sm font-medium text-zinc-300 mb-2">
+              Credential Type / Template
+            </label>
+            <select
+              value={selectedTemplateId}
+              onChange={(e) => setSelectedTemplateId(e.target.value)}
+              className="w-full rounded-xl border border-white/10 bg-[#12151c] px-4 py-3 text-white outline-none transition focus:border-blue-500"
+            >
+              {templates.map((template) => (
+                <option key={template.id} value={template.id} className="bg-[#12151c]">
+                  {template.name} ({template.description})
+                </option>
+              ))}
+            </select>
           </div>
 
-        ))}
-
-      </div>
-
-
-      {/* Footer */}
-      {credentials.length > 0 && (
-        <div className="mt-10 flex justify-end">
-
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={credentialLoading}
-            className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 font-semibold text-black transition hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <Save size={18} />
-
-            {credentialLoading ? "Saving..." : "Save All Credentials"}
-          </button>
-
+          <div className="flex justify-end gap-3 pt-4 border-t border-white/5">
+            <button
+              onClick={() => setIsTypeModalOpen(false)}
+              className="px-5 py-2.5 rounded-xl border border-white/10 bg-white/5 text-zinc-400 hover:text-white transition cursor-pointer font-semibold text-sm"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={() => {
+                addTemplate(selectedTemplateId);
+                setIsTypeModalOpen(false);
+              }}
+              className="px-5 py-2.5 rounded-xl bg-white text-black hover:bg-white/90 transition cursor-pointer font-semibold text-sm"
+            >
+              Add Type
+            </button>
+          </div>
         </div>
-      )}
-
+      </Modal>
     </section>
   );
 }

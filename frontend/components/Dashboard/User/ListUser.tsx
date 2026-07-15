@@ -8,39 +8,137 @@ import Loading from "@/components/Dashboard/Utils/Loading";
 import CreateUser from "@/components/Dashboard/User/CreateUser";
 import EditUser from "@/components/Dashboard/User/EditUser";
 import ConfirmModal from "@/components/Dashboard/Utils/ConfirmModal";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 
 export default function ListUser() {
   const router = useRouter();
-  const { users, getUsers, userLoading, deleteUser } = useUserStore();
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const { users, getUsers, userLoading, deleteUser, totalUsers } = useUserStore();
 
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
+  // Pagination & Filtering State
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [sortBy, setSortBy] = useState("createdAt");
+  const [order, setOrder] = useState("desc");
+
   useEffect(() => {
-    getUsers();
-  }, []);
+    const timeout = setTimeout(() => {
+      fetchFilteredUsers();
+    }, 300);
+    return () => clearTimeout(timeout);
+  }, [search, page, limit, sortBy, order]);
+
+  const fetchFilteredUsers = () => {
+    getUsers({
+      search,
+      page,
+      limit,
+      sortBy,
+      order,
+    });
+  };
+
+  const handleFilterChange = (setter: Function, value: any) => {
+    setter(value);
+    setPage(1); // Reset page on filter changes
+  };
+
+  const totalPages = Math.ceil(totalUsers / limit) || 1;
 
   return (
-    <section className="min-h-screen overflow-hidden bg-[#0c0f14] text-white">
+    <div className="overflow-hidden bg-[#0c0f14] text-white flex flex-col min-h-screen">
       {/* HEADER */}
-      <div className="relative z-10 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-white/5 px-4 py-5 sm:px-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 px-6 pt-6">
         <div>
           <h2 className="text-2xl sm:text-3xl font-bold text-white">Users</h2>
-          <p className="text-sm sm:text-base text-zinc-400">Manage your users</p>
+          <p className="text-sm sm:text-base text-zinc-400">Manage all your users</p>
         </div>
         <button
           onClick={() => setIsModalOpen(true)}
-          className="px-6 py-3 rounded-xl bg-white text-black font-semibold hover:bg-white/90 transition cursor-pointer"
+          className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white text-black font-semibold hover:bg-white/90 transition cursor-pointer"
         >
-          Add New User
+          <Plus size={18} />
+          <span>Add User</span>
         </button>
       </div>
 
-      {/* Loading */}
+      {/* FILTERS */}
+      <div className="px-4 sm:px-6 py-4 border-b border-white/5 bg-[#0c0f14] shrink-0">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Search */}
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">
+              Search
+            </label>
+            <input
+              type="text"
+              placeholder="Search by name, email, ID..."
+              value={search}
+              onChange={(e) => handleFilterChange(setSearch, e.target.value)}
+              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition placeholder:text-white/30 focus:border-white/20"
+            />
+          </div>
+
+          {/* Sort By */}
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">
+              Sort By
+            </label>
+            <select
+              value={sortBy}
+              onChange={(e) => handleFilterChange(setSortBy, e.target.value)}
+              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+            >
+              <option value="createdAt" className="bg-[#12151c]">Created Date</option>
+              <option value="name" className="bg-[#12151c]">Name</option>
+              <option value="email" className="bg-[#12151c]">Email</option>
+            </select>
+          </div>
+
+          {/* Order */}
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">
+              Order
+            </label>
+            <select
+              value={order}
+              onChange={(e) => handleFilterChange(setOrder, e.target.value)}
+              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+            >
+              <option value="desc" className="bg-[#12151c]">Descending</option>
+              <option value="asc" className="bg-[#12151c]">Ascending</option>
+            </select>
+          </div>
+
+          {/* Limit / Page Size */}
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">
+              Users Per Page
+            </label>
+            <select
+              value={limit}
+              onChange={(e) => handleFilterChange(setLimit, Number(e.target.value))}
+              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+            >
+              <option value={5} className="bg-[#12151c]">5</option>
+              <option value={10} className="bg-[#12151c]">10</option>
+              <option value={20} className="bg-[#12151c]">20</option>
+              <option value={50} className="bg-[#12151c]">50</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {/* TABLE */}
       {userLoading && users.length === 0 ? (
-        <Loading />
+        <div className="py-12 flex justify-center">
+          <Loading />
+        </div>
       ) : (
         <div className="p-6">
           <div className="overflow-x-auto border border-white/10 rounded-xl bg-white/[0.02]">
@@ -97,7 +195,7 @@ export default function ListUser() {
                 ))}
                 {users.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="px-6 py-8 text-center text-zinc-500">
+                    <td colSpan={6} className="px-6 py-8 text-center text-zinc-500">
                       No users found.
                     </td>
                   </tr>
@@ -105,32 +203,80 @@ export default function ListUser() {
               </tbody>
             </table>
           </div>
+
+          {/* PAGINATION CONTROLS */}
+          {totalUsers > 0 && (
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 px-2">
+              <span className="text-sm text-zinc-400">
+                Showing {Math.min((page - 1) * limit + 1, totalUsers)} - {Math.min(page * limit, totalUsers)} of {totalUsers} users
+              </span>
+              
+              <div className="flex items-center gap-3">
+                <button
+                  disabled={page === 1 || userLoading}
+                  onClick={() => setPage((prev) => prev - 1)}
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-sm font-semibold text-zinc-300 hover:text-white disabled:opacity-40 transition cursor-pointer"
+                >
+                  <ChevronLeft size={16} />
+                  <span>Previous</span>
+                </button>
+                
+                <span className="text-sm text-zinc-400">
+                  Page {page} of {totalPages}
+                </span>
+
+                <button
+                  disabled={page === totalPages || userLoading}
+                  onClick={() => setPage((prev) => prev + 1)}
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-sm font-semibold text-zinc-300 hover:text-white disabled:opacity-40 transition cursor-pointer"
+                >
+                  <span>Next</span>
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
       {/* Create Modal */}
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Add New User">
-        <CreateUser onClose={() => setIsModalOpen(false)} />
+        <CreateUser
+          onClose={() => {
+            setIsModalOpen(false);
+            fetchFilteredUsers();
+          }}
+        />
       </Modal>
 
       {/* Edit Modal */}
       <Modal isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} title="Edit User">
-        {selectedUserId && <EditUser userId={selectedUserId} onClose={() => setIsEditModalOpen(false)} />}
+        {selectedUserId && (
+          <EditUser
+            userId={selectedUserId}
+            onClose={() => {
+              setIsEditModalOpen(false);
+              fetchFilteredUsers();
+            }}
+          />
+        )}
       </Modal>
 
       {/* Delete Confirm Modal */}
       <ConfirmModal
         isOpen={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
-        onConfirm={() => {
+        onConfirm={async () => {
           if (selectedUserId) {
-            deleteUser(selectedUserId);
+            await deleteUser(selectedUserId);
+            setIsDeleteModalOpen(false);
+            fetchFilteredUsers();
           }
         }}
         title="Delete User"
         message="Are you sure you want to delete this user? This action cannot be undone."
         confirmText="Delete User"
       />
-    </section>
+    </div>
   );
 }

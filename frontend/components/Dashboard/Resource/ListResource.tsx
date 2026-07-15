@@ -7,7 +7,7 @@ import Loading from "@/components/Dashboard/Utils/Loading";
 import CreateResource from "./CreateResource";
 import EditResource from "./EditResource";
 import ConfirmModal from "@/components/Dashboard/Utils/ConfirmModal";
-import { Plus, Search, Edit, Trash2 } from "lucide-react";
+import { Plus, ChevronLeft, ChevronRight } from "lucide-react";
 
 export default function ListResource() {
   const { resources, getResources, resourceLoading, deleteResource, totalResources } = useResourceStore();
@@ -18,25 +18,30 @@ export default function ListResource() {
 
   const [selectedResourceId, setSelectedResourceId] = useState<string | null>(null);
 
+  // Pagination & Filtering State
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-
   const [page, setPage] = useState(1);
-  const limit = 10;
+  const [limit, setLimit] = useState(10);
 
   // Debounce search
   useEffect(() => {
     const handler = setTimeout(() => {
       setDebouncedSearch(search);
       setPage(1); // Reset page on new search
-    }, 500);
+    }, 300);
     return () => clearTimeout(handler);
   }, [search]);
 
   // Fetch resources
   useEffect(() => {
     getResources({ page, limit, search: debouncedSearch });
-  }, [page, debouncedSearch]);
+  }, [page, limit, debouncedSearch]);
+
+  const handleFilterChange = (setter: Function, value: any) => {
+    setter(value);
+    setPage(1); // Reset page on filter changes
+  };
 
   const handleDelete = async () => {
     if (selectedResourceId) {
@@ -48,19 +53,19 @@ export default function ListResource() {
   };
 
   const typeColors: Record<string, string> = {
-    camera: "bg-blue-500/10 text-blue-400",
-    studio: "bg-purple-500/10 text-purple-400",
-    audio: "bg-pink-500/10 text-pink-400",
-    lighting: "bg-amber-500/10 text-amber-400",
-    other: "bg-zinc-500/10 text-zinc-400",
+    camera: "bg-blue-500/10 text-blue-400 border-blue-500/20",
+    studio: "bg-purple-500/10 text-purple-400 border-purple-500/20",
+    audio: "bg-pink-500/10 text-pink-400 border-pink-500/20",
+    lighting: "bg-amber-500/10 text-amber-400 border-amber-500/20",
+    other: "bg-zinc-500/10 text-zinc-400 border-zinc-500/20",
   };
 
-  const totalPages = Math.ceil(totalResources / limit);
+  const totalPages = Math.ceil(totalResources / limit) || 1;
 
   return (
-    <section className="min-h-screen bg-[#0c0f14] text-white p-4 sm:p-6 lg:p-8">
+    <div className="overflow-hidden bg-[#0c0f14] text-white flex flex-col min-h-screen">
       {/* HEADER */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 px-6 pt-6">
         <div>
           <h2 className="text-2xl sm:text-3xl font-bold text-white">Resources</h2>
           <p className="text-sm sm:text-base text-zinc-400 mt-1">Manage physical resources like cameras and studios.</p>
@@ -75,41 +80,63 @@ export default function ListResource() {
         </button>
       </div>
 
-      {/* TOP CONTROLS */}
-      <div className="bg-[#12151c] border border-white/5 p-4 rounded-2xl mb-6">
-        <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-          <div className="relative w-full sm:max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40" size={18} />
+      {/* FILTERS */}
+      <div className="px-4 sm:px-6 py-4 border-b border-white/5 bg-[#0c0f14] shrink-0">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Search */}
+          <div className="sm:col-span-2 lg:col-span-3">
+            <label className="block text-xs text-zinc-400 mb-1">
+              Search
+            </label>
             <input
               type="text"
-              placeholder="Search resources..."
+              placeholder="Search resources by name..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition placeholder:text-white/30 focus:border-white/20"
+              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition placeholder:text-white/30 focus:border-white/20"
             />
+          </div>
+
+          {/* Limit / Page Size */}
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">
+              Resources Per Page
+            </label>
+            <select
+              value={limit}
+              onChange={(e) => handleFilterChange(setLimit, Number(e.target.value))}
+              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+            >
+              <option value={5} className="bg-[#12151c]">5</option>
+              <option value={10} className="bg-[#12151c]">10</option>
+              <option value={20} className="bg-[#12151c]">20</option>
+              <option value={50} className="bg-[#12151c]">50</option>
+            </select>
           </div>
         </div>
       </div>
 
-      {/* TABLE SECTION */}
-      <div className="bg-[#12151c] border border-white/5 rounded-2xl overflow-hidden">
-        {resourceLoading && resources.length === 0 ? (
-          <div className="py-20 flex justify-center"><Loading /></div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-white/5 text-white/60 text-xs uppercase font-semibold">
+      {/* TABLE */}
+      {resourceLoading && resources.length === 0 ? (
+        <div className="py-12 flex justify-center">
+          <Loading />
+        </div>
+      ) : (
+        <div className="p-6">
+          <div className="overflow-x-auto border border-white/10 rounded-xl bg-white/[0.02]">
+            <table className="w-full text-left text-sm text-zinc-400">
+              <thead className="bg-white/5 text-white uppercase text-xs">
                 <tr>
-                  <th className="px-6 py-4">Name</th>
+                  <th className="px-6 py-4 rounded-tl-xl">Name</th>
                   <th className="px-6 py-4">Type</th>
                   <th className="px-6 py-4">Status</th>
-                  <th className="px-6 py-4 text-center">Actions</th>
+                  <th className="px-6 py-4 rounded-tr-xl text-center">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
                 {resources.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="px-6 py-10 text-center text-zinc-500">
+                    <td colSpan={4} className="px-6 py-8 text-center text-zinc-500">
                       No resources found. Try adding some!
                     </td>
                   </tr>
@@ -123,12 +150,12 @@ export default function ListResource() {
                         )}
                       </td>
                       <td className="px-6 py-4">
-                        <span className={`px-2.5 py-1 rounded-md text-xs font-medium capitalize ${typeColors[resource.type || "other"] || typeColors.other}`}>
+                        <span className={`px-2.5 py-1 rounded border text-xs capitalize ${typeColors[resource.type || "other"] || typeColors.other}`}>
                           {resource.type || "Other"}
                         </span>
                       </td>
                       <td className="px-6 py-4">
-                        <span className={`px-2.5 py-1 rounded-md text-xs font-medium ${resource.isActive ? "bg-green-500/10 text-green-400" : "bg-red-500/10 text-red-400"}`}>
+                        <span className={`px-2.5 py-1 rounded text-xs ${resource.isActive ? "bg-green-500/10 text-green-400" : "bg-red-500/10 text-red-400"}`}>
                           {resource.isActive ? "Active" : "Inactive"}
                         </span>
                       </td>
@@ -161,38 +188,69 @@ export default function ListResource() {
               </tbody>
             </table>
           </div>
-        )}
-      </div>
 
-      {/* PAGINATION */}
-      {totalPages > 1 && (
-        <div className="flex justify-between items-center mt-6">
-          <button
-            onClick={() => setPage(p => Math.max(1, p - 1))}
-            disabled={page === 1}
-            className="px-4 py-2 border border-white/10 rounded-xl bg-[#12151c] text-white disabled:opacity-50 transition hover:bg-white/5"
-          >
-            Previous
-          </button>
-          <span className="text-sm text-zinc-400">Page {page} of {totalPages}</span>
-          <button
-            onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-            disabled={page === totalPages}
-            className="px-4 py-2 border border-white/10 rounded-xl bg-[#12151c] text-white disabled:opacity-50 transition hover:bg-white/5"
-          >
-            Next
-          </button>
+          {/* PAGINATION CONTROLS */}
+          {totalResources > 0 && (
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 px-2">
+              <span className="text-sm text-zinc-400">
+                Showing {Math.min((page - 1) * limit + 1, totalResources)} - {Math.min(page * limit, totalResources)} of {totalResources} resources
+              </span>
+              
+              <div className="flex items-center gap-3">
+                <button
+                  disabled={page === 1 || resourceLoading}
+                  onClick={() => setPage((prev) => prev - 1)}
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-sm font-semibold text-zinc-300 hover:text-white disabled:opacity-40 transition cursor-pointer"
+                >
+                  <ChevronLeft size={16} />
+                  <span>Previous</span>
+                </button>
+                
+                <span className="text-sm text-zinc-400">
+                  Page {page} of {totalPages}
+                </span>
+
+                <button
+                  disabled={page === totalPages || resourceLoading}
+                  onClick={() => setPage((prev) => prev + 1)}
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-sm font-semibold text-zinc-300 hover:text-white disabled:opacity-40 transition cursor-pointer"
+                >
+                  <span>Next</span>
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
       {/* MODALS */}
-      <Modal isOpen={isCreateModalOpen} onClose={() => setIsCreateModalOpen(false)} title="Create New Resource">
-        <CreateResource onClose={() => setIsCreateModalOpen(false)} />
+      <Modal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        title="Create New Resource"
+      >
+        <CreateResource
+          onClose={() => {
+            setIsCreateModalOpen(false);
+            getResources({ page, limit, search: debouncedSearch });
+          }}
+        />
       </Modal>
 
-      <Modal isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} title="Edit Resource">
+      <Modal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        title="Edit Resource"
+      >
         {selectedResourceId && (
-          <EditResource resourceId={selectedResourceId} onClose={() => setIsEditModalOpen(false)} />
+          <EditResource
+            resourceId={selectedResourceId}
+            onClose={() => {
+              setIsEditModalOpen(false);
+              getResources({ page, limit, search: debouncedSearch });
+            }}
+          />
         )}
       </Modal>
 
@@ -203,6 +261,6 @@ export default function ListResource() {
         title="Delete Resource"
         message="Are you sure you want to delete this resource? It cannot be undone."
       />
-    </section>
+    </div>
   );
 }

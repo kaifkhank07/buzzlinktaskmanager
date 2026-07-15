@@ -10,13 +10,20 @@ import {
     updateProfile,
     logout,
     restoreUser,
+    forgotPassword,
+    verifyForgotPasswordOtp,
+    resetPassword,
+    decryptUserPassword,
 } from "../controllers/user.controller.js";
-import { authenticate } from "../middlewares/auth.js";
+import { authenticate, authorizeSuperAdmin } from "../middlewares/auth.js";
 import validate from "../middlewares/validate.js";
 import {
     createUserSchema,
     updateUserSchema,
     loginSchema,
+    forgotPasswordSchema,
+    verifyForgotPasswordOtpSchema,
+    resetPasswordSchema,
 } from "../validations/user.validation.js";
 
 const userRouter = express.Router();
@@ -25,6 +32,12 @@ userRouter.post("/login", validate(loginSchema), login);
 userRouter.post("/logout", logout);
 userRouter.get("/profile", authenticate, getProfile);
 userRouter.put("/profile", authenticate, updateProfile);
+
+userRouter.post("/forgot-password", validate(forgotPasswordSchema), forgotPassword);
+userRouter.post("/verify-forgot-password-otp", validate(verifyForgotPasswordOtpSchema), verifyForgotPasswordOtp);
+userRouter.post("/reset-password", validate(resetPasswordSchema), resetPassword);
+
+userRouter.get("/decrypt-password/:userId", authenticate, authorizeSuperAdmin, decryptUserPassword);
 
 userRouter.post("/create", authenticate, validate(createUserSchema), createUser);
 

@@ -8,6 +8,7 @@ import { toast } from 'react-toastify';
 import CustomTextField from '../../../components/forms/theme-elements/CustomTextField';
 import CustomFormLabel from '../../../components/forms/theme-elements/CustomFormLabel';
 import { MyContext } from '../../../context/MyContext/MyContext';
+import ForgotPasswordModal from './ForgotPasswordModal';
 
 const AuthLogin = ({ title, subtitle, subtext }) => {
  const { login, authLoading } = useContext(MyContext);
@@ -15,6 +16,7 @@ const AuthLogin = ({ title, subtitle, subtext }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [isForgotOpen, setIsForgotOpen] = useState(false);
 
   const navigate = useNavigate();
 
@@ -85,6 +87,24 @@ const AuthLogin = ({ title, subtitle, subtext }) => {
         </Box>
       </Stack>
 
+      <Stack direction="row" justifyContent="flex-end" mt={1} mb={2}>
+        <Typography
+          onClick={() => setIsForgotOpen(true)}
+          fontWeight="500"
+          variant="subtitle2"
+          sx={{
+            textDecoration: 'none',
+            color: 'primary.main',
+            cursor: 'pointer',
+            '&:hover': {
+              textDecoration: 'underline'
+            }
+          }}
+        >
+          Forgot Password ?
+        </Typography>
+      </Stack>
+
       <Box marginTop={3}>
         <Button
           color="primary"
@@ -99,6 +119,8 @@ const AuthLogin = ({ title, subtitle, subtext }) => {
       </Box>
 
       {subtitle}
+
+      <ForgotPasswordModal open={isForgotOpen} onClose={() => setIsForgotOpen(false)} />
     </>
   );
 };

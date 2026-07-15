@@ -13,6 +13,7 @@ export const createProjectSchema = z.object({
         description: z.string().optional(),
         type: z.enum([
             "video",
+            "graphics",
             "social",
             "web",
             "podcast",
@@ -38,6 +39,7 @@ export const updateProjectSchema = z.object({
         description: z.string().optional(),
         type: z.enum([
             "video",
+            "graphics",
             "social",
             "web",
             "podcast",
