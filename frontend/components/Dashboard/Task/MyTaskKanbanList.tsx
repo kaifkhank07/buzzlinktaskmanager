@@ -6,6 +6,8 @@ import { useTaskStore } from "@/context/TaskContext";
 import Loading from "@/components/Dashboard/Utils/Loading";
 import { Eye } from "lucide-react";
 import TaskDialog from "./TaskDialog";
+import TaskDetailModal from "./TaskDetailModal";
+import { Task } from "@/context/TaskContext";
 import KanbanColumn from "./KanbanColumn";
 import { useProjectStore } from "@/context/ProjectContext";
 
@@ -22,6 +24,8 @@ export default function MyTaskKanbanList({ refreshKey }: MyTaskKanbanListProps) 
   } = useProjectStore();
 
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const [selectedDetailTask, setSelectedDetailTask] = useState<Task | null>(null);
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [modalType, setModalType] = useState<"status" | "comments" | null>(null);
 
   // Filters
@@ -257,6 +261,11 @@ export default function MyTaskKanbanList({ refreshKey }: MyTaskKanbanListProps) 
                     // disableDrag
                     hideEdit
                     hideDelete
+                    onView={(id) => {
+                      const t = myTasks.find((x) => x._id === id);
+                      setSelectedDetailTask(t || null);
+                      setIsDetailModalOpen(true);
+                    }}
                     onStatus={(id) => {
                       setSelectedTaskId(id);
                       setModalType("status");
@@ -272,6 +281,21 @@ export default function MyTaskKanbanList({ refreshKey }: MyTaskKanbanListProps) 
           </div>
         )}
       </div>
+
+      {/* Task Details Modal */}
+      <TaskDetailModal
+        isOpen={isDetailModalOpen}
+        onClose={() => setIsDetailModalOpen(false)}
+        task={selectedDetailTask}
+        onStatus={(t) => {
+          setSelectedTaskId(t._id);
+          setModalType("status");
+        }}
+        onComments={(t) => {
+          setSelectedTaskId(t._id);
+          setModalType("comments");
+        }}
+      />
 
       {selectedTaskId && modalType && (
         <TaskDialog

@@ -9,6 +9,7 @@ import ConfirmModal from "@/components/Dashboard/Utils/ConfirmModal";
 import Loading from "@/components/Dashboard/Utils/Loading";
 import EditTask from "./EditTask";
 import TaskDialog from "./TaskDialog";
+import TaskDetailModal from "./TaskDetailModal";
 import {
   format,
   startOfMonth,
@@ -291,109 +292,25 @@ export default function TaskCalendar({ refreshKey }: TaskCalendarProps) {
       </div>
 
       {/* Task Details Modal */}
-      <Modal
+      <TaskDetailModal
         isOpen={isDetailModalOpen}
         onClose={() => setIsDetailModalOpen(false)}
-        title="Task Details"
-      >
-        {selectedTask && (
-          <div className="space-y-6 text-white p-2">
-            {/* Action buttons */}
-            <div className="flex justify-end gap-3 pb-4 border-b border-white/10">
-              <button
-                onClick={() => {
-                  setIsDetailModalOpen(false);
-                  setIsEditModalOpen(true);
-                }}
-                className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-amber-400 hover:bg-white/10 transition cursor-pointer"
-              >
-                <Pencil size={14} />
-                <span>Edit</span>
-              </button>
-              <button
-                onClick={() => {
-                  setIsDetailModalOpen(false);
-                  setIsDeleteModalOpen(true);
-                }}
-                className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-red-400 hover:bg-white/10 transition cursor-pointer"
-              >
-                <Trash2 size={14} />
-                <span>Delete</span>
-              </button>
-              <button
-                onClick={() => {
-                  setDialogType("status");
-                }}
-                className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-amber-400 hover:bg-white/10 transition cursor-pointer"
-              >
-                <RefreshCcw size={14} />
-                <span>Status</span>
-              </button>
-              <button
-                onClick={() => {
-                  setDialogType("comments");
-                }}
-                className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-cyan-400 hover:bg-white/10 transition cursor-pointer"
-              >
-                <MessageSquare size={14} />
-                <span>Comments</span>
-              </button>
-            </div>
-
-            {/* Task Info */}
-            <div className="space-y-4">
-              <div>
-                <h3 className="text-xl font-bold">{selectedTask.name}</h3>
-                <div className="flex flex-wrap items-center gap-3 mt-2">
-                  <span className={`px-2.5 py-0.5 rounded text-[10px] capitalize border ${priorityColors[selectedTask.priority].split(" ")[0]} ${priorityColors[selectedTask.priority].split(" ")[1]}`}>
-                    {selectedTask.priority}
-                  </span>
-                  <span className={`px-2.5 py-0.5 rounded text-[10px] capitalize ${statusColors[selectedTask.status]}`}>
-                    {selectedTask.status.replace("-", " ")}
-                  </span>
-                </div>
-              </div>
-
-              {selectedTask.project && typeof selectedTask.project === "object" && (
-                <div className="flex items-center gap-3 text-zinc-300 text-sm">
-                  <Building2 size={16} className="text-zinc-400" />
-                  <div>
-                    <span className="text-zinc-500 text-xs block">Project</span>
-                    <span className="font-medium text-white">{selectedTask.project.name}</span>
-                  </div>
-                </div>
-              )}
-
-              {selectedTask.assignedTo && typeof selectedTask.assignedTo === "object" && (
-                <div className="flex items-center gap-3 text-zinc-300 text-sm">
-                  <UserIcon size={16} className="text-zinc-400" />
-                  <div>
-                    <span className="text-zinc-500 text-xs block">Assigned To</span>
-                    <span className="font-medium text-white">{selectedTask.assignedTo.name}</span>
-                  </div>
-                </div>
-              )}
-
-              {selectedTask.dueDate && (
-                <div className="flex items-center gap-3 text-zinc-300 text-sm">
-                  <CalendarIcon size={16} className="text-zinc-400" />
-                  <div>
-                    <span className="text-zinc-500 text-xs block">Due Date</span>
-                    <span className="font-medium text-white">{new Date(selectedTask.dueDate).toLocaleDateString()}</span>
-                  </div>
-                </div>
-              )}
-
-              {selectedTask.description && (
-                <div className="border-t border-white/5 pt-4">
-                  <span className="text-zinc-500 text-xs block mb-1">Description</span>
-                  <p className="text-sm text-zinc-300 whitespace-pre-line">{selectedTask.description}</p>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-      </Modal>
+        task={selectedTask}
+        onEdit={() => {
+          setIsDetailModalOpen(false);
+          setIsEditModalOpen(true);
+        }}
+        onDelete={() => {
+          setIsDetailModalOpen(false);
+          setIsDeleteModalOpen(true);
+        }}
+        onStatus={() => {
+          setDialogType("status");
+        }}
+        onComments={() => {
+          setDialogType("comments");
+        }}
+      />
 
       {/* Edit Modal */}
       <Modal isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} title="Edit Task">

@@ -1,8 +1,8 @@
 "use client";
 
 import { create } from "zustand";
-import axios from "axios";
 import { toast } from "react-toastify";
+import api from "@/lib/api";
 
 export interface User {
   _id: string;
@@ -49,6 +49,7 @@ interface AuthStore {
   backendUrl: string;
 
   loading: boolean;
+  authInitializing: boolean;
   setLoading: (loading: boolean) => void;
 
   profile: User | null;
@@ -57,21 +58,23 @@ interface AuthStore {
   myCustomerId: string | null;
 
   initializeAuth: () => Promise<void>;
+  refreshSession: () => Promise<boolean>;
 
   login: (data: LoginData) => Promise<boolean>;
   fetchProfile: () => Promise<void>;
   updateProfile: (data: UpdateProfileData) => Promise<void>;
   logout: () => Promise<void>;
+  logoutAllDevices: () => Promise<void>;
 }
 
 export const useAuthStore = create<AuthStore>((set, get) => ({
   backendUrl: process.env.NEXT_PUBLIC_BACKEND_URL || "",
 
   loading: false,
+  authInitializing: true,
   setLoading: (loading) => set({ loading }),
 
   profile: null,
-  // setProfile: (profile) => set({ profile }),
   setProfile: (profile) =>
     set({
       profile,
@@ -85,11 +88,27 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
 
   initializeAuth: async () => {
     try {
+      set({ authInitializing: true });
       await get().fetchProfile();
     } catch {
-      set({
-        profile: null,
-      });
+      set({ profile: null });
+    } finally {
+      set({ authInitializing: false });
+    }
+  },
+
+  // REFRESH SESSION
+  refreshSession: async () => {
+    try {
+      const response = await api.post("/api/user/refresh", {});
+      if (response.data?.success) {
+        await get().fetchProfile();
+        return true;
+      }
+      return false;
+    } catch {
+      set({ profile: null, myCustomerId: null });
+      return false;
     }
   },
 
@@ -98,21 +117,15 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     try {
       get().setLoading(true);
 
-      const response = await axios.post(
-        `${get().backendUrl}/api/user/login`,
-        data,
-        {
-          withCredentials: true,
-        }
-      );
+      const response = await api.post("/api/user/login", data);
 
-      if (response.data.success) {
+      if (response.data?.success) {
         get().setProfile(response.data.data);
         toast.success(response.data.message);
         return true;
       }
 
-      toast.error(response.data.message);
+      toast.error(response.data?.message || "Login failed");
       return false;
     } catch (error: any) {
       toast.error(error.response?.data?.message || error.message);
@@ -126,14 +139,9 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   fetchProfile: async () => {
     try {
       get().setLoading(true);
-      const response = await axios.get(
-        `${get().backendUrl}/api/user/profile`,
-        {
-          withCredentials: true,
-        }
-      );
+      const response = await api.get("/api/user/profile");
 
-      if (response.data.success) {
+      if (response.data?.success) {
         get().setProfile(response.data.data);
       }
     } catch (error: any) {
@@ -148,19 +156,13 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     try {
       get().setLoading(true);
 
-      const response = await axios.put(
-        `${get().backendUrl}/api/user/profile`,
-        data,
-        {
-          withCredentials: true,
-        }
-      );
+      const response = await api.put("/api/user/profile", data);
 
-      if (response.data.success) {
+      if (response.data?.success) {
         toast.success(response.data.message);
         await get().fetchProfile();
       } else {
-        toast.error(response.data.message);
+        toast.error(response.data?.message);
       }
     } catch (error: any) {
       toast.error(error.response?.data?.message || error.message);
@@ -169,22 +171,29 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     }
   },
 
-  // LOGOUT
+  // LOGOUT (CURRENT DEVICE)
   logout: async () => {
     try {
-      await axios.post(
-        `${get().backendUrl}/api/user/logout`,
-        {},
-        {
-          withCredentials: true,
-        }
-      );
-    } catch (_) { }
+      await api.post("/api/user/logout", {});
+    } catch (_) {}
     set({
       profile: null,
       myCustomerId: null,
     });
 
     toast.success("Logged out successfully");
+  },
+
+  // LOGOUT ALL DEVICES
+  logoutAllDevices: async () => {
+    try {
+      await api.post("/api/user/logout-all", {});
+    } catch (_) {}
+    set({
+      profile: null,
+      myCustomerId: null,
+    });
+
+    toast.success("Logged out from all devices");
   },
 }));

@@ -14,6 +14,7 @@ export default function DashboardLayout({
 }) {
   const router = useRouter();
   const profile = useAuthStore((state) => state.profile);
+  const authInitializing = useAuthStore((state) => state.authInitializing);
   const [mounted, setMounted] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -23,13 +24,13 @@ export default function DashboardLayout({
   }, []);
 
   useEffect(() => {
-    if (mounted && !profile) {
+    if (mounted && !authInitializing && !profile) {
       router.replace("/login");
     }
-  }, [mounted, profile, router]);
+  }, [mounted, authInitializing, profile, router]);
 
-  // wait until client hydration
-  if (!mounted) return null;
+  // wait until client hydration and auth initialization complete
+  if (!mounted || authInitializing) return null;
 
   // after hydration if no token
   if (!profile) return null;

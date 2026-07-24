@@ -9,7 +9,9 @@ import Loading from "@/components/Dashboard/Utils/Loading";
 import EditTask from "./EditTask";
 import ConfirmModal from "@/components/Dashboard/Utils/ConfirmModal";
 import TaskDialog from "./TaskDialog";
-import { Edit, Trash2, RefreshCcw, MessageSquare } from "lucide-react";
+import TaskDetailModal from "./TaskDetailModal";
+import { Task } from "@/context/TaskContext";
+import { Eye, Edit, Trash2, RefreshCcw, MessageSquare } from "lucide-react";
 
 interface ListTaskProps {
   refreshKey?: number;
@@ -21,6 +23,8 @@ export default function ListTask({ refreshKey }: ListTaskProps) {
   const { users, getUsers } = useUserStore();
 
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const [selectedDetailTask, setSelectedDetailTask] = useState<Task | null>(null);
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [modalType, setModalType] = useState<"status" | "comments" | null>(null);
@@ -171,7 +175,15 @@ export default function ListTask({ refreshKey }: ListTaskProps) {
               <tbody className="divide-y divide-white/5">
                 {filteredTasks.map((task) => (
                   <tr key={task._id} className="hover:bg-white/[0.02] transition">
-                    <td className="px-6 py-4 font-medium text-white">{task.name}</td>
+                    <td
+                      className="px-6 py-4 font-medium text-white cursor-pointer hover:text-cyan-400 transition"
+                      onClick={() => {
+                        setSelectedDetailTask(task);
+                        setIsDetailModalOpen(true);
+                      }}
+                    >
+                      {task.name}
+                    </td>
                     <td className="px-6 py-4 text-zinc-300">
                       {typeof task.project === "object" && task.project ? task.project.name : "N/A"}
                     </td>
@@ -193,6 +205,17 @@ export default function ListTask({ refreshKey }: ListTaskProps) {
                     </td>
                     <td className="px-6 py-4 text-center">
                       <div className="flex items-center justify-center gap-1">
+                        <button
+                          onClick={() => {
+                            setSelectedDetailTask(task);
+                            setIsDetailModalOpen(true);
+                          }}
+                          className="p-1.5 text-cyan-400 hover:bg-cyan-500/10 rounded-md transition cursor-pointer"
+                          title="Details"
+                        >
+                          <Eye size={16} />
+                        </button>
+
                         <button
                           onClick={() => {
                             setSelectedTaskId(task._id);
@@ -252,6 +275,29 @@ export default function ListTask({ refreshKey }: ListTaskProps) {
           </div>
         </div>
       )}
+
+      {/* Details Modal */}
+      <TaskDetailModal
+        isOpen={isDetailModalOpen}
+        onClose={() => setIsDetailModalOpen(false)}
+        task={selectedDetailTask}
+        onEdit={(t) => {
+          setSelectedTaskId(t._id);
+          setIsEditModalOpen(true);
+        }}
+        onDelete={(t) => {
+          setSelectedTaskId(t._id);
+          setIsDeleteModalOpen(true);
+        }}
+        onStatus={(t) => {
+          setSelectedTaskId(t._id);
+          setModalType("status");
+        }}
+        onComments={(t) => {
+          setSelectedTaskId(t._id);
+          setModalType("comments");
+        }}
+      />
 
       {/* Edit Modal */}
       <Modal isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} title="Edit Task">

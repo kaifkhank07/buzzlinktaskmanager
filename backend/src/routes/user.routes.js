@@ -6,9 +6,11 @@ import {
     updateUser,
     deleteUser,
     login,
+    refreshToken,
     getProfile,
     updateProfile,
     logout,
+    logoutAllDevices,
     restoreUser,
     forgotPassword,
     verifyForgotPasswordOtp,
@@ -29,7 +31,9 @@ import {
 const userRouter = express.Router();
 
 userRouter.post("/login", validate(loginSchema), login);
+userRouter.post("/refresh", refreshToken);
 userRouter.post("/logout", logout);
+userRouter.post("/logout-all", authenticate, logoutAllDevices);
 userRouter.get("/profile", authenticate, getProfile);
 userRouter.put("/profile", authenticate, updateProfile);
 

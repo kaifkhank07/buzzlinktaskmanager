@@ -6,6 +6,8 @@ import { useTaskStore } from "@/context/TaskContext";
 import Loading from "@/components/Dashboard/Utils/Loading";
 import { Eye } from "lucide-react";
 import TaskDialog from "./TaskDialog";
+import TaskDetailModal from "./TaskDetailModal";
+import { Task } from "@/context/TaskContext";
 
 interface MyTaskListProps {
   refreshKey?: number;
@@ -16,6 +18,8 @@ export default function MyTaskList({ refreshKey }: MyTaskListProps) {
   const { myTasks, getMyTasks, taskLoading } = useTaskStore();
 
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const [selectedDetailTask, setSelectedDetailTask] = useState<Task | null>(null);
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [modalType, setModalType] = useState<"status" | "comments" | null>(null);
 
   // Filters
@@ -133,7 +137,15 @@ export default function MyTaskList({ refreshKey }: MyTaskListProps) {
               <tbody className="divide-y divide-white/5">
                 {myTasks.map((task) => (
                   <tr key={task._id} className="hover:bg-white/[0.02] transition">
-                    <td className="px-6 py-4 font-medium text-white">{task.name}</td>
+                    <td
+                      className="px-6 py-4 font-medium text-white cursor-pointer hover:text-cyan-400 transition"
+                      onClick={() => {
+                        setSelectedDetailTask(task);
+                        setIsDetailModalOpen(true);
+                      }}
+                    >
+                      {task.name}
+                    </td>
                     <td className="px-6 py-4">
                       {typeof task.project === "object" && task.project ? task.project.name : "N/A"}
                     </td>
@@ -156,18 +168,21 @@ export default function MyTaskList({ refreshKey }: MyTaskListProps) {
                     </td>
                     <td className="px-6 py-4 text-center">
                       <div className="flex items-center justify-center gap-2">
-                        {/* <button
-                          onClick={() => router.push(`/dashboard/my-task/${task._id}`)}
-                          className="rounded-md border border-blue-500 px-3 py-1 text-sm font-medium text-blue-400 transition hover:bg-blue-500 hover:text-white cursor-pointer"
+                        <button
+                          onClick={() => {
+                            setSelectedDetailTask(task);
+                            setIsDetailModalOpen(true);
+                          }}
+                          className="rounded-md border border-cyan-500 px-3 py-1 text-sm font-medium text-cyan-400 hover:bg-cyan-500 hover:text-white transition cursor-pointer"
                         >
-                          View
-                        </button> */}
+                          Details
+                        </button>
                         <button
                           onClick={() => {
                             setSelectedTaskId(task._id);
                             setModalType("status");
                           }}
-                          className="rounded-md border border-amber-500 px-3 py-1 text-sm font-medium text-amber-400 hover:bg-amber-500 hover:text-white transition"
+                          className="rounded-md border border-amber-500 px-3 py-1 text-sm font-medium text-amber-400 hover:bg-amber-500 hover:text-white transition cursor-pointer"
                         >
                           Update Status
                         </button>
@@ -177,7 +192,7 @@ export default function MyTaskList({ refreshKey }: MyTaskListProps) {
                             setSelectedTaskId(task._id);
                             setModalType("comments");
                           }}
-                          className="rounded-md border border-blue-500 px-3 py-1 text-sm font-medium text-blue-400 hover:bg-blue-500 hover:text-white transition"
+                          className="rounded-md border border-blue-500 px-3 py-1 text-sm font-medium text-blue-400 hover:bg-blue-500 hover:text-white transition cursor-pointer"
                         >
                           Comments
                         </button>
@@ -197,6 +212,21 @@ export default function MyTaskList({ refreshKey }: MyTaskListProps) {
           </div>
         </div>
       )}
+
+      {/* Task Details Modal */}
+      <TaskDetailModal
+        isOpen={isDetailModalOpen}
+        onClose={() => setIsDetailModalOpen(false)}
+        task={selectedDetailTask}
+        onStatus={(t) => {
+          setSelectedTaskId(t._id);
+          setModalType("status");
+        }}
+        onComments={(t) => {
+          setSelectedTaskId(t._id);
+          setModalType("comments");
+        }}
+      />
 
       {selectedTaskId && modalType && (
         <TaskDialog

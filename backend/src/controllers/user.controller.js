@@ -1,6 +1,8 @@
+import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import User from "../models/user.model.js";
+import RefreshToken from "../models/refreshtoken.model.js";
 import Department from "../models/department.model.js";
 import Role from "../models/role.model.js";
 import { encrypt, decrypt } from "../utils/encryption.js";
@@ -8,6 +10,18 @@ import { sendOtpEmail } from "../utils/email.js";
 
 const SECRET_KEY = process.env.USER_PASSWORD_SECRET_KEY;
 const OTP_SECRET_KEY = process.env.OTP_SECRET_KEY;
+
+const hashToken = (token) => {
+  return crypto.createHash("sha256").update(token).digest("hex");
+};
+
+const getAccessSecret = () => process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET;
+const getRefreshSecret = () => process.env.JWT_REFRESH_SECRET || (process.env.JWT_SECRET + "_refresh");
+
+const ACCESS_TOKEN_EXPIRY = process.env.JWT_ACCESS_EXPIRES_IN || "15m";
+const REFRESH_TOKEN_EXPIRY = process.env.JWT_REFRESH_EXPIRES_IN || "30d";
+const ACCESS_TOKEN_MS = 15 * 60 * 1000; // 15 mins
+const REFRESH_TOKEN_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
 // Create User
 export const createUser = async (req, res) => {
@@ -372,32 +386,85 @@ export const login = async (req, res) => {
             });
         }
 
-        // Generate JWT token
+        // Device ID binding
+        let deviceId = req.cookies?.deviceId || req.headers["x-device-id"] || req.body?.deviceId;
+        if (!deviceId) {
+            deviceId = crypto.randomUUID();
+        }
+
+        // Generate Access token (15m)
         const token = jwt.sign(
             {
                 userId: user._id,
                 email: user.email,
                 type: user.type,
             },
-            process.env.JWT_SECRET,
+            getAccessSecret(),
             {
-                expiresIn: process.env.JWT_EXPIRES_IN || "7d",
+                expiresIn: ACCESS_TOKEN_EXPIRY,
             }
         );
+
+        // Generate Refresh token (30d)
+        const refreshToken = jwt.sign(
+            {
+                userId: user._id,
+                deviceId: deviceId,
+            },
+            getRefreshSecret(),
+            {
+                expiresIn: REFRESH_TOKEN_EXPIRY,
+            }
+        );
+
+        // Hash refresh token
+        const tokenHash = hashToken(refreshToken);
+        const expiresAt = new Date(Date.now() + REFRESH_TOKEN_MS);
+
+        // Delete any existing session for this user + deviceId and insert new token
+        await RefreshToken.deleteMany({ user: user._id, deviceId });
+
+        await RefreshToken.create({
+            user: user._id,
+            tokenHash,
+            deviceId,
+            userAgent: req.headers["user-agent"] || "",
+            ip: req.ip || req.socket?.remoteAddress || "",
+            expiresAt,
+            lastUsedAt: new Date(),
+        });
 
         // Define cookie options
         const isProduction = process.env.NODE_ENV === "production";
 
-        const cookieOptions = {
+        const accessCookieOptions = {
             httpOnly: true,
             secure: isProduction,
             sameSite: isProduction ? "none" : "lax",
-            maxAge: 7 * 24 * 60 * 60 * 1000,
+            maxAge: ACCESS_TOKEN_MS,
             path: "/",
         };
 
-        // Set JWT in HTTP-only cookie
-        res.cookie("token", token, cookieOptions);
+        const refreshCookieOptions = {
+            httpOnly: true,
+            secure: isProduction,
+            sameSite: isProduction ? "none" : "lax",
+            maxAge: REFRESH_TOKEN_MS,
+            path: "/api/user",
+        };
+
+        const deviceCookieOptions = {
+            httpOnly: true,
+            secure: isProduction,
+            sameSite: isProduction ? "none" : "lax",
+            maxAge: 365 * 24 * 60 * 60 * 1000,
+            path: "/",
+        };
+
+        // Set cookies
+        res.cookie("token", token, accessCookieOptions);
+        res.cookie("refreshToken", refreshToken, refreshCookieOptions);
+        res.cookie("deviceId", deviceId, deviceCookieOptions);
 
         // Convert mongoose doc to object and remove password
         const userData = user.toObject();
@@ -494,19 +561,198 @@ export const updateProfile = async (req, res) => {
     }
 };
 
-// Logout
-export const logout = (req, res) => {
-    res.clearCookie("token", {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-        path: "/",
-    });
+// Refresh Access Token
+export const refreshToken = async (req, res) => {
+    try {
+        const incomingRefreshToken = req.cookies?.refreshToken || req.body?.refreshToken;
+        let deviceId = req.cookies?.deviceId || req.headers["x-device-id"];
 
-    res.status(200).json({
-        success: true,
-        message: "Logged out successfully",
-    });
+        if (!incomingRefreshToken) {
+            return res.status(401).json({
+                success: false,
+                message: "Refresh token is required",
+            });
+        }
+
+        let decoded;
+        try {
+            decoded = jwt.verify(incomingRefreshToken, getRefreshSecret());
+        } catch (err) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid or expired refresh token",
+            });
+        }
+
+        const userId = decoded.userId;
+        deviceId = deviceId || decoded.deviceId;
+
+        const user = await User.findOne({ _id: userId, isDeleted: false });
+        if (!user || !user.isActive) {
+            return res.status(401).json({
+                success: false,
+                message: "User account is suspended or invalid",
+            });
+        }
+
+        const incomingHash = hashToken(incomingRefreshToken);
+        const existingTokenDoc = await RefreshToken.findOne({ user: userId, deviceId });
+
+        // TOKEN REUSE / THEFT DETECTION: Valid JWT but token hash missing from DB
+        if (!existingTokenDoc || existingTokenDoc.tokenHash !== incomingHash) {
+            // Security measure: Revoke ALL sessions for this user across all devices!
+            await RefreshToken.deleteMany({ user: userId });
+
+            const isProduction = process.env.NODE_ENV === "production";
+            res.clearCookie("token", { httpOnly: true, secure: isProduction, sameSite: isProduction ? "none" : "lax", path: "/" });
+            res.clearCookie("refreshToken", { httpOnly: true, secure: isProduction, sameSite: isProduction ? "none" : "lax", path: "/api/user" });
+
+            return res.status(401).json({
+                success: false,
+                message: "Security violation: Refresh token reuse detected. All active sessions have been revoked.",
+            });
+        }
+
+        // ROTATION: Delete used token doc
+        await RefreshToken.deleteOne({ _id: existingTokenDoc._id });
+
+        // Generate NEW Access Token & NEW Refresh Token
+        const newAccessToken = jwt.sign(
+            {
+                userId: user._id,
+                email: user.email,
+                type: user.type,
+            },
+            getAccessSecret(),
+            { expiresIn: ACCESS_TOKEN_EXPIRY }
+        );
+
+        const newRefreshToken = jwt.sign(
+            {
+                userId: user._id,
+                deviceId: deviceId,
+            },
+            getRefreshSecret(),
+            { expiresIn: REFRESH_TOKEN_EXPIRY }
+        );
+
+        const newHash = hashToken(newRefreshToken);
+        const expiresAt = new Date(Date.now() + REFRESH_TOKEN_MS);
+
+        await RefreshToken.create({
+            user: user._id,
+            tokenHash: newHash,
+            deviceId,
+            userAgent: req.headers["user-agent"] || "",
+            ip: req.ip || req.socket?.remoteAddress || "",
+            expiresAt,
+            lastUsedAt: new Date(),
+        });
+
+        const isProduction = process.env.NODE_ENV === "production";
+
+        res.cookie("token", newAccessToken, {
+            httpOnly: true,
+            secure: isProduction,
+            sameSite: isProduction ? "none" : "lax",
+            maxAge: ACCESS_TOKEN_MS,
+            path: "/",
+        });
+
+        res.cookie("refreshToken", newRefreshToken, {
+            httpOnly: true,
+            secure: isProduction,
+            sameSite: isProduction ? "none" : "lax",
+            maxAge: REFRESH_TOKEN_MS,
+            path: "/api/user",
+        });
+
+        res.status(200).json({
+            success: true,
+            message: "Token refreshed successfully",
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Logout (Current Device)
+export const logout = async (req, res) => {
+    try {
+        const incomingRefreshToken = req.cookies?.refreshToken;
+        const deviceId = req.cookies?.deviceId || req.headers["x-device-id"];
+
+        if (req.user?.userId && deviceId) {
+            await RefreshToken.deleteMany({ user: req.user.userId, deviceId });
+        } else if (incomingRefreshToken) {
+            const hash = hashToken(incomingRefreshToken);
+            await RefreshToken.deleteMany({ tokenHash: hash });
+        }
+
+        const isProduction = process.env.NODE_ENV === "production";
+
+        res.clearCookie("token", {
+            httpOnly: true,
+            secure: isProduction,
+            sameSite: isProduction ? "none" : "lax",
+            path: "/",
+        });
+
+        res.clearCookie("refreshToken", {
+            httpOnly: true,
+            secure: isProduction,
+            sameSite: isProduction ? "none" : "lax",
+            path: "/api/user",
+        });
+
+        res.status(200).json({
+            success: true,
+            message: "Logged out successfully",
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Logout All Devices
+export const logoutAllDevices = async (req, res) => {
+    try {
+        if (req.user?.userId) {
+            await RefreshToken.deleteMany({ user: req.user.userId });
+        }
+
+        const isProduction = process.env.NODE_ENV === "production";
+
+        res.clearCookie("token", {
+            httpOnly: true,
+            secure: isProduction,
+            sameSite: isProduction ? "none" : "lax",
+            path: "/",
+        });
+
+        res.clearCookie("refreshToken", {
+            httpOnly: true,
+            secure: isProduction,
+            sameSite: isProduction ? "none" : "lax",
+            path: "/api/user",
+        });
+
+        res.status(200).json({
+            success: true,
+            message: "Logged out from all devices successfully",
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
 };
 
 // Forgot Password - Request OTP
@@ -706,6 +952,9 @@ export const resetPassword = async (req, res) => {
         user.password = encryptedText;
         user.passwordIv = iv;
         await user.save();
+
+        // Security requirement: Revoke all active sessions across all devices when password is reset
+        await RefreshToken.deleteMany({ user: user._id });
 
         res.status(200).json({
             success: true,

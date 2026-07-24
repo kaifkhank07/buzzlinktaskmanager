@@ -9,6 +9,7 @@ interface KanbanColumnProps {
 
   onDropTask?: (taskId: string, status: string) => void;
 
+  onView?: (id: string) => void;
   onEdit?: (id: string) => void;
   onDelete?: (id: string) => void;
 
@@ -25,6 +26,7 @@ export default function KanbanColumn({
   title,
   tasks,
   onDropTask,
+  onView,
   onEdit,
   onDelete,
   onStatus,
@@ -96,6 +98,7 @@ export default function KanbanColumn({
           <TaskCard
             key={task._id}
             task={task}
+            onView={onView}
             onEdit={onEdit}
             onDelete={onDelete}
             onStatus={onStatus}

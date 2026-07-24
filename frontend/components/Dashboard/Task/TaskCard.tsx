@@ -14,6 +14,7 @@ import { useRouter } from "next/navigation";
 interface TaskCardProps {
   task: Task;
 
+  onView?: (taskId: string) => void;
   onEdit?: (taskId: string) => void;
   onDelete?: (taskId: string) => void;
 
@@ -27,6 +28,7 @@ interface TaskCardProps {
 
 export default function TaskCard({
   task,
+  onView,
   onEdit,
   onDelete,
   onStatus,
@@ -112,13 +114,15 @@ export default function TaskCard({
       </div>
 
       <div className="flex flex-wrap gap-2 border-t border-white/5 pt-3">
-        {/* <button
-          onClick={() => router.push(`/dashboard/task/${task._id}`)}
-          className="p-2 text-blue-400 hover:bg-blue-500/10 rounded-md"
-          title="View"
-        >
-          <Eye size={14} />
-        </button> */}
+        {onView && (
+          <button
+            onClick={() => onView(task._id)}
+            className="p-2 text-cyan-400 hover:bg-cyan-500/10 rounded-md transition cursor-pointer"
+            title="Details"
+          >
+            <Eye size={14} />
+          </button>
+        )}
 
         {!hideEdit && (
           <button

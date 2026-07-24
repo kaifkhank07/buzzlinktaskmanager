@@ -10,6 +10,8 @@ import EditTask from "./EditTask";
 import ConfirmModal from "@/components/Dashboard/Utils/ConfirmModal";
 import KanbanColumn from "./KanbanColumn";
 import TaskDialog from "./TaskDialog";
+import TaskDetailModal from "./TaskDetailModal";
+import { Task } from "@/context/TaskContext";
 
 interface TaskKanbanListProps {
   refreshKey?: number;
@@ -21,6 +23,8 @@ export default function TaskKanbanList({ refreshKey }: TaskKanbanListProps) {
   const { users, getUsers } = useUserStore();
 
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const [selectedDetailTask, setSelectedDetailTask] = useState<Task | null>(null);
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [modalType, setModalType] = useState<"status" | "comments" | null>(null);
@@ -164,6 +168,11 @@ export default function TaskKanbanList({ refreshKey }: TaskKanbanListProps) {
                     title={col.title}
                     tasks={columnTasks}
                     onDropTask={handleDropTask}
+                    onView={(id) => {
+                      const task = tasks.find((t) => t._id === id);
+                      setSelectedDetailTask(task || null);
+                      setIsDetailModalOpen(true);
+                    }}
                     onEdit={(id) => {
                       setSelectedTaskId(id);
                       setIsEditModalOpen(true);
@@ -187,6 +196,29 @@ export default function TaskKanbanList({ refreshKey }: TaskKanbanListProps) {
           </div>
         )}
       </div>
+
+      {/* Details Modal */}
+      <TaskDetailModal
+        isOpen={isDetailModalOpen}
+        onClose={() => setIsDetailModalOpen(false)}
+        task={selectedDetailTask}
+        onEdit={(t) => {
+          setSelectedTaskId(t._id);
+          setIsEditModalOpen(true);
+        }}
+        onDelete={(t) => {
+          setSelectedTaskId(t._id);
+          setIsDeleteModalOpen(true);
+        }}
+        onStatus={(t) => {
+          setSelectedTaskId(t._id);
+          setModalType("status");
+        }}
+        onComments={(t) => {
+          setSelectedTaskId(t._id);
+          setModalType("comments");
+        }}
+      />
 
       {/* Edit Modal */}
       <Modal isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} title="Edit Task">
