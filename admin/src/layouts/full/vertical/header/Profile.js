@@ -79,7 +79,7 @@ const Profile = () => {
                   {user?.name || 'User'}
                 </Typography>
                 <Typography variant="subtitle2" color="textSecondary">
-                  {user?.role || 'user'}
+                  {user?.role?.name || 'user'}
                 </Typography>
                 <Typography
                   variant="subtitle2"

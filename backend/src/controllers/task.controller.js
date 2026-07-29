@@ -1,5 +1,6 @@
 import Task from "../models/task.model.js";
 import Project from "../models/project.model.js";
+import { completeGoogleTask, createGoogleTask, deleteGoogleTask, uncompleteGoogleTask, updateGoogleTask } from "../services/googleTask.service.js";
 
 // Create Task
 export const createTask = async (req, res) => {
@@ -15,6 +16,18 @@ export const createTask = async (req, res) => {
             completedDate,
         } = req.body;
 
+        // const task = await Task.create({
+        //     name,
+        //     description,
+        //     priority,
+        //     status,
+        //     dueDate,
+        //     project,
+        //     assignedTo,
+        //     completedDate,
+        //     createdBy: req.user._id,
+        // });
+
         const task = await Task.create({
             name,
             description,
@@ -26,6 +39,31 @@ export const createTask = async (req, res) => {
             completedDate,
             createdBy: req.user._id,
         });
+
+        try {
+            const googleTask = await createGoogleTask(task);
+
+            if (googleTask) {
+                task.googleTask = {
+                    enabled: true,
+                    taskId: googleTask.id,
+                    taskListId: "@default",
+                    etag: googleTask.etag,
+                    selfLink: googleTask.selfLink,
+                    lastSyncedAt: new Date(),
+                    syncStatus: "synced",
+                    lastSyncError: "",
+                };
+
+                await task.save();
+            }
+        } catch (error) {
+            task.googleTask.enabled = true;
+            task.googleTask.syncStatus = "failed";
+            task.googleTask.lastSyncError = error.message;
+
+            await task.save();
+        }
 
         res.status(201).json({
             success: true,
@@ -41,70 +79,6 @@ export const createTask = async (req, res) => {
 };
 
 // Get Tasks
-// export const getTasks = async (req, res) => {
-//     try {
-//         const page = Number(req.query.page) || 1;
-//         const limit = Number(req.query.limit) || 10;
-//         const skip = (page - 1) * limit;
-
-//         const search = req.query.search || "";
-//         const status = req.query.status || "";
-//         const priority = req.query.priority || "";
-//         const project = req.query.project || "";
-//         const customerId = req.query.customerId;
-
-//         const filter = {};
-
-//         if (search) {
-//             filter.name = {
-//                 $regex: search,
-//                 $options: "i",
-//             };
-//         }
-
-//         if (status) filter.status = status;
-
-//         if (priority) filter.priority = priority;
-
-//         if (project) filter.project = project;
-
-//         // Filter by customer
-//         if (customerId) {
-//             const projects = await Project.find(
-//                 { customer: customerId },
-//                 "_id"
-//             );
-
-//             filter.project = {
-//                 $in: projects.map((p) => p._id),
-//             };
-//         }
-
-//         const tasks = await Task.find(filter)
-//             .populate("project", "name")
-//             .populate("assignedTo", "name email")
-//             .populate("createdBy", "name")
-//             .sort({ createdAt: -1 })
-//             .skip(skip)
-//             .limit(limit);
-
-//         const totalTasks = await Task.countDocuments(filter);
-
-//         res.json({
-//             success: true,
-//             data: tasks,
-//             totalTasks,
-//         });
-
-//     } catch (error) {
-
-//         res.status(500).json({
-//             success: false,
-//             message: error.message
-//         });
-
-//     }
-// };
 export const getTasks = async (req, res) => {
     try {
         const page = Number(req.query.page) || 1;
@@ -249,6 +223,25 @@ export const updateTask = async (req, res) => {
 
         await task.save();
 
+        try {
+            if (task.googleTask?.taskId) {
+                const googleTask = await updateGoogleTask(task);
+
+                task.googleTask.etag = googleTask.etag;
+                task.googleTask.selfLink = googleTask.selfLink;
+                task.googleTask.syncStatus = "synced";
+                task.googleTask.lastSyncedAt = new Date();
+                task.googleTask.lastSyncError = "";
+
+                await task.save();
+            }
+        } catch (error) {
+            task.googleTask.syncStatus = "failed";
+            task.googleTask.lastSyncError = error.message;
+
+            await task.save();
+        }
+
         res.status(200).json({
             success: true,
             message: "Task updated successfully.",
@@ -277,6 +270,8 @@ export const updateTaskStatus = async (req, res) => {
 
         }
 
+        const previousStatus = task.status;
+
         task.statusHistory.push({
             from: task.status,
             to: status,
@@ -286,8 +281,33 @@ export const updateTaskStatus = async (req, res) => {
 
         task.status = status;
 
-        if (status === "completed") {
-            task.completedDate = new Date();
+        // if (status === "completed") {
+        //     task.completedDate = new Date();
+        // }
+
+        try {
+            if (task.googleTask?.taskId) {
+
+                if (status === "completed") {
+                    task.completedDate = new Date();
+
+                    await completeGoogleTask(task);
+                } else {
+                    task.completedDate = null;
+
+                    if (previousStatus === "completed") {
+                        await uncompleteGoogleTask(task);
+                    }
+                }
+
+                task.googleTask.syncStatus = "synced";
+                task.googleTask.lastSyncedAt = new Date();
+                task.googleTask.lastSyncError = "";
+
+            }
+        } catch (error) {
+            task.googleTask.syncStatus = "failed";
+            task.googleTask.lastSyncError = error.message;
         }
 
         await task.save();
@@ -325,6 +345,14 @@ export const deleteTask = async (req, res) => {
 
         }
 
+        try {
+            if (task.googleTask?.taskId) {
+                await deleteGoogleTask(task);
+            }
+        } catch (error) {
+            console.error("Google Task Delete Error:", error.message);
+        }
+
         task.isDeleted = true;
         task.deletedAt = new Date();
         task.deletedBy = req.user._id;
@@ -337,7 +365,6 @@ export const deleteTask = async (req, res) => {
         });
 
     } catch (error) {
-
         res.status(500).json({
             success: false,
             message: error.message,

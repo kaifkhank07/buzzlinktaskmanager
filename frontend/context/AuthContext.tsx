@@ -4,12 +4,20 @@ import { create } from "zustand";
 import { toast } from "react-toastify";
 import api from "@/lib/api";
 
+export interface Permission {
+  _id: string;
+  name: string;
+  code: string;
+  module: string;
+}
+
 export interface User {
   _id: string;
   userId: string;
   name: string;
   email: string;
   type: "super-admin" | "admin" | "employee";
+  permissions: Permission[];
   phone?: string;
 
   customer?: {
@@ -59,6 +67,10 @@ interface AuthStore {
 
   initializeAuth: () => Promise<void>;
   refreshSession: () => Promise<boolean>;
+
+  hasPermission: (code: string) => boolean;
+  // hasAnyPermission: (codes: string[]) => boolean;
+  // hasAllPermissions: (codes: string[]) => boolean;
 
   login: (data: LoginData) => Promise<boolean>;
   fetchProfile: () => Promise<void>;
@@ -111,6 +123,66 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
       return false;
     }
   },
+
+  // CHECK IF USER HAS SPECIFIC PERMISSION
+  hasPermission: (code) => {
+    const profile = get().profile;
+
+    if (!profile) return false;
+
+    // Admin & Super Admin have full access
+    if (
+      profile.type === "super-admin" ||
+      profile.type === "admin"
+    ) {
+      return true;
+    }
+
+    // Employee -> check assigned permissions
+    return (
+      profile.permissions?.some((p) => p.code === code) ?? false
+    );
+  },
+
+  // // CHECK IF USER HAS ANY PERMISSION FROM THE GIVEN LIST
+  // hasAnyPermission: (codes) => {
+  //   const profile = get().profile;
+
+  //   if (!profile) return false;
+
+  //   if (
+  //     profile.type === "super-admin" ||
+  //     profile.type === "admin"
+  //   ) {
+  //     return true;
+  //   }
+
+  //   return (
+  //     profile.permissions?.some((p) =>
+  //       codes.includes(p.code)
+  //     ) ?? false
+  //   );
+  // },
+
+  // // CHECK IF USER HAS ALL PERMISSIONS
+  // hasAllPermissions: (codes) => {
+  //   const profile = get().profile;
+
+  //   if (!profile) return false;
+
+  //   if (
+  //     profile.type === "super-admin" ||
+  //     profile.type === "admin"
+  //   ) {
+  //     return true;
+  //   }
+
+  //   return codes.every((code) =>
+  //     profile.permissions?.some(
+  //       (p) => p.code === code
+  //     )
+  //   );
+  // },
 
   // LOGIN
   login: async (data) => {
@@ -175,7 +247,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   logout: async () => {
     try {
       await api.post("/api/user/logout", {});
-    } catch (_) {}
+    } catch (_) { }
     set({
       profile: null,
       myCustomerId: null,
@@ -188,7 +260,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   logoutAllDevices: async () => {
     try {
       await api.post("/api/user/logout-all", {});
-    } catch (_) {}
+    } catch (_) { }
     set({
       profile: null,
       myCustomerId: null,

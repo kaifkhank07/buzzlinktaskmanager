@@ -39,6 +39,58 @@ const statusHistorySchema = new mongoose.Schema(
     { _id: false }
 );
 
+const googleTaskSchema = new mongoose.Schema(
+    {
+        enabled: {
+            type: Boolean,
+            default: false,
+        },
+
+        taskId: {
+            type: String,
+            default: null,
+            index: true,
+            trim: true,
+        },
+
+        taskListId: {
+            type: String,
+            default: null,
+            trim: true,
+        },
+
+        etag: {
+            type: String,
+            default: null,
+            trim: true,
+        },
+
+        selfLink: {
+            type: String,
+            default: null,
+            trim: true,
+        },
+
+        lastSyncedAt: {
+            type: Date,
+            default: null,
+        },
+
+        syncStatus: {
+            type: String,
+            enum: ["pending", "synced", "failed"],
+            default: "pending",
+        },
+
+        lastSyncError: {
+            type: String,
+            default: "",
+            trim: true,
+        },
+    },
+    { _id: false }
+);
+
 const taskSchema = new mongoose.Schema(
     {
         name: {
@@ -95,10 +147,10 @@ const taskSchema = new mongoose.Schema(
             default: null,
         },
 
-        // googleTask: {
-        //     type: String,
-        //     default: "",
-        // },
+        googleTask: {
+            type: googleTaskSchema,
+            default: () => ({}),
+        },
 
         createdBy: {
             type: mongoose.Schema.Types.ObjectId,

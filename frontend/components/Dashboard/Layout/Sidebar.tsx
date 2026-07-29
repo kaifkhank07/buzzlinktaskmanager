@@ -27,9 +27,98 @@ interface NavItem {
   label: string;
   icon: LucideIcon;
   href?: string;
+
+  permission?: string;
+
   submenu?: boolean;
-  subItems?: { label: string; icon: LucideIcon; href: string }[];
+  subItems?: {
+    label: string;
+    icon: LucideIcon;
+    href: string;
+    permission?: string;
+  }[];
 }
+
+// const navItems: NavItem[] = [
+//   {
+//     label: "Dashboard",
+//     icon: LayoutDashboard,
+//     href: "/dashboard",
+//   },
+//   {
+//     label: "User",
+//     icon: Users,
+//     href: "/dashboard/user",
+//   },
+//   {
+//     label: "Clients Management",
+//     icon: Building2,
+//     submenu: true,
+//     subItems: [
+//       {
+//         label: "Client List",
+//         icon: Users,
+//         href: "/dashboard/client",
+//       },
+//       {
+//         label: "Project List",
+//         icon: FolderKanban,
+//         href: "/dashboard/project",
+//       },
+//     ],
+//   },
+//   {
+//     label: "Task Management",
+//     icon: ClipboardList,
+//     submenu: true,
+//     subItems: [
+//       {
+//         label: "Task Board",
+//         icon: FolderKanban,
+//         href: "/dashboard/task",
+//       },
+//       {
+//         label: "My Tasks",
+//         icon: ClipboardList,
+//         href: "/dashboard/my-task",
+//       },
+//     ],
+//   },
+//   {
+//     label: "Resource Management",
+//     icon: ClipboardList,
+//     submenu: true,
+//     subItems: [
+//       {
+//         label: "Resource List",
+//         icon: FolderKanban,
+//         href: "/dashboard/resource",
+//       },
+//       {
+//         label: "Booking List",
+//         icon: ClipboardList,
+//         href: "/dashboard/booking",
+//       },
+//     ],
+//   },
+//   {
+//     label: "Credentials",
+//     icon: KeyIcon,
+//     submenu: true,
+//     subItems: [
+//       {
+//         label: "Credential List",
+//         icon: KeyIcon,
+//         href: "/dashboard/credential",
+//       },
+//       {
+//         label: "My Credentials",
+//         icon: KeyIcon,
+//         href: "/dashboard/my-credential",
+//       },
+//     ],
+//   },
+// ];
 
 const navItems: NavItem[] = [
   {
@@ -37,11 +126,14 @@ const navItems: NavItem[] = [
     icon: LayoutDashboard,
     href: "/dashboard",
   },
+
   {
     label: "User",
     icon: Users,
     href: "/dashboard/user",
+    permission: "create_user",
   },
+
   {
     label: "Clients Management",
     icon: Building2,
@@ -51,14 +143,17 @@ const navItems: NavItem[] = [
         label: "Client List",
         icon: Users,
         href: "/dashboard/client",
+        permission: "create_client",
       },
       {
         label: "Project List",
         icon: FolderKanban,
         href: "/dashboard/project",
+        permission: "create_project",
       },
     ],
   },
+
   {
     label: "Task Management",
     icon: ClipboardList,
@@ -68,6 +163,7 @@ const navItems: NavItem[] = [
         label: "Task Board",
         icon: FolderKanban,
         href: "/dashboard/task",
+        permission: "create_task",
       },
       {
         label: "My Tasks",
@@ -76,6 +172,7 @@ const navItems: NavItem[] = [
       },
     ],
   },
+
   {
     label: "Resource Management",
     icon: ClipboardList,
@@ -85,14 +182,17 @@ const navItems: NavItem[] = [
         label: "Resource List",
         icon: FolderKanban,
         href: "/dashboard/resource",
+        permission: "create_resource",
       },
       {
         label: "Booking List",
         icon: ClipboardList,
         href: "/dashboard/booking",
+        permission: "create_booking",
       },
     ],
   },
+
   {
     label: "Credentials",
     icon: KeyIcon,
@@ -102,6 +202,7 @@ const navItems: NavItem[] = [
         label: "Credential List",
         icon: KeyIcon,
         href: "/dashboard/credential",
+        permission: "create_credential",
       },
       {
         label: "My Credentials",
@@ -119,6 +220,7 @@ export default function Sidebar({ open, setOpen }: SidebarProps) {
   const pathname = usePathname();
 
   const profile = useAuthStore((state) => state.profile);
+  const hasPermission = useAuthStore((state) => state.hasPermission);
   const logout = useAuthStore((state) => state.logout);
 
   const [activeItem, setActiveItem] = useState("Dashboard");
@@ -168,37 +270,75 @@ export default function Sidebar({ open, setOpen }: SidebarProps) {
   };
 
 
-  const filteredNavItems =
-    profile?.type === "employee"
-      ? navItems
-        .filter(
-          (item) =>
-            item.label === "Dashboard" ||
-            (item.label === "Task Management") ||
-            (item.label === "Credentials")
-        )
-        .map((item) => {
-          if (item.label === "Task Management") {
-            return {
-              ...item,
-              subItems: item.subItems?.filter(
-                (sub) => sub.label === "My Tasks"
-              ),
-            };
-          }
+  // const filteredNavItems =
+  //   profile?.type === "employee"
+  //     ? navItems
+  //       .filter(
+  //         (item) =>
+  //           item.label === "Dashboard" ||
+  //           (item.label === "Task Management") ||
+  //           (item.label === "Credentials")
+  //       )
+  //       .map((item) => {
+  //         if (item.label === "Task Management") {
+  //           return {
+  //             ...item,
+  //             subItems: item.subItems?.filter(
+  //               (sub) => sub.label === "My Tasks"
+  //             ),
+  //           };
+  //         }
 
-          if (item.label === "Credentials") {
-            return {
-              ...item,
-              subItems: item.subItems?.filter(
-                (sub) => sub.label === "My Credentials"
-              ),
-            };
-          }
+  //         if (item.label === "Credentials") {
+  //           return {
+  //             ...item,
+  //             subItems: item.subItems?.filter(
+  //               (sub) => sub.label === "My Credentials"
+  //             ),
+  //           };
+  //         }
 
-          return item;
-        })
-      : navItems;
+  //         return item;
+  //       })
+  //     : navItems;
+
+  const filteredNavItems = navItems
+    .map((item) => {
+      // Admin & Super Admin
+      if (
+        profile?.type === "admin" ||
+        profile?.type === "super-admin"
+      ) {
+        return item;
+      }
+
+      // Employee
+
+      if (!item.submenu) {
+        if (!item.permission) return item;
+
+        return hasPermission(item.permission)
+          ? item
+          : null;
+      }
+
+      const allowedSubItems =
+        item.subItems?.filter((sub) => {
+          if (!sub.permission) return true;
+
+          return hasPermission(sub.permission);
+        }) || [];
+
+      if (allowedSubItems.length === 0) {
+        return null;
+      }
+
+      return {
+        ...item,
+        subItems: allowedSubItems,
+      };
+    })
+    .filter(Boolean) as NavItem[];
 
   return (
     <>

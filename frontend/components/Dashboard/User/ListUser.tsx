@@ -9,6 +9,7 @@ import CreateUser from "@/components/Dashboard/User/CreateUser";
 import EditUser from "@/components/Dashboard/User/EditUser";
 import ConfirmModal from "@/components/Dashboard/Utils/ConfirmModal";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import ManageUserPermission from "./ManageUserPermission";
 
 export default function ListUser() {
   const router = useRouter();
@@ -18,6 +19,7 @@ export default function ListUser() {
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isPermissionModalOpen, setIsPermissionModalOpen] = useState(false);
 
   // Pagination & Filtering State
   const [search, setSearch] = useState("");
@@ -183,6 +185,16 @@ export default function ListUser() {
                         <button
                           onClick={() => {
                             setSelectedUserId(user._id);
+                            setIsPermissionModalOpen(true);
+                          }}
+                          className="rounded-md border border-purple-500 px-3 py-1 text-sm font-medium text-purple-400 transition hover:bg-purple-500 hover:text-white cursor-pointer"
+                        >
+                          Permissions
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            setSelectedUserId(user._id);
                             setIsDeleteModalOpen(true);
                           }}
                           className="rounded-md border border-red-500 px-3 py-1 text-sm font-medium text-red-400 transition hover:bg-red-500 hover:text-white cursor-pointer"
@@ -210,7 +222,7 @@ export default function ListUser() {
               <span className="text-sm text-zinc-400">
                 Showing {Math.min((page - 1) * limit + 1, totalUsers)} - {Math.min(page * limit, totalUsers)} of {totalUsers} users
               </span>
-              
+
               <div className="flex items-center gap-3">
                 <button
                   disabled={page === 1 || userLoading}
@@ -220,7 +232,7 @@ export default function ListUser() {
                   <ChevronLeft size={16} />
                   <span>Previous</span>
                 </button>
-                
+
                 <span className="text-sm text-zinc-400">
                   Page {page} of {totalPages}
                 </span>
@@ -256,6 +268,22 @@ export default function ListUser() {
             userId={selectedUserId}
             onClose={() => {
               setIsEditModalOpen(false);
+              fetchFilteredUsers();
+            }}
+          />
+        )}
+      </Modal>
+
+      <Modal
+        isOpen={isPermissionModalOpen}
+        onClose={() => setIsPermissionModalOpen(false)}
+        title="Manage User Permissions"
+      >
+        {selectedUserId && (
+          <ManageUserPermission
+            userId={selectedUserId}
+            onClose={() => {
+              setIsPermissionModalOpen(false);
               fetchFilteredUsers();
             }}
           />

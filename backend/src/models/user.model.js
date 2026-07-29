@@ -43,6 +43,14 @@ const userSchema = new mongoose.Schema(
             default: "employee",
         },
 
+        permissions: {
+            type: [{
+                type: mongoose.Schema.Types.ObjectId,
+                ref: "Permission"
+            }],
+            default: []
+        },
+
         department: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Department",

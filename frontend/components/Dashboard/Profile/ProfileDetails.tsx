@@ -2,16 +2,54 @@
 
 import React, { useEffect, useState } from "react";
 import { User, useAuthStore } from "@/context/AuthContext";
+import { useGoogleStore } from "@/context/GoogleContext";
 import Loading from "../Utils/Loading";
+import { useRouter, useSearchParams } from "next/navigation";
+import { toast } from "react-toastify";
+
 
 export default function ProfileDetails() {
   const { profile, fetchProfile, updateProfile, loading } = useAuthStore();
+  const {
+    connected,
+    email,
+    googleLoading,
+    getConnectionStatus,
+    connectGoogle,
+    disconnectGoogle,
+  } = useGoogleStore();
 
   const [formData, setFormData] = useState<User | null>(null);
   const [isEditing, setIsEditing] = useState(false);
 
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  useEffect(() => {
+    const google = searchParams.get("google");
+
+    if (!google) return;
+
+    const handleGoogleCallback = async () => {
+      if (google === "connected") {
+        await getConnectionStatus();
+        toast.success("Google account connected successfully.");
+      }
+
+      if (google === "failed") {
+        toast.error("Failed to connect Google.");
+      }
+
+      // Remove query parameter
+      router.replace("/dashboard/profile");
+    };
+
+    handleGoogleCallback();
+  }, [searchParams, router, getConnectionStatus]);
+
   useEffect(() => {
     fetchProfile();
+    getConnectionStatus();
   }, []);
 
   useEffect(() => {
@@ -113,6 +151,63 @@ export default function ProfileDetails() {
                 disabled={!isEditing}
                 className={inputClass}
               />
+            </div>
+
+            {/* GOOGLE TASKS */}
+            <div className="md:col-span-2">
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+                  <div>
+                    <h3 className="text-lg font-semibold">
+                      Google Tasks Integration
+                    </h3>
+
+                    <p className="mt-1 text-sm text-zinc-400">
+                      Connect your Google account to automatically sync assigned tasks with
+                      Google Tasks.
+                    </p>
+
+                    <div className="mt-4">
+                      <span
+                        className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-medium ${connected
+                          ? "bg-green-500/20 text-green-400"
+                          : "bg-red-500/20 text-red-400"
+                          }`}
+                      >
+                        {connected ? "Connected" : "Not Connected"}
+                      </span>
+
+                      {connected && email && (
+                        <p className="mt-2 text-sm text-zinc-300">
+                          {email}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {connected ? (
+                    <button
+                      onClick={disconnectGoogle}
+                      disabled={googleLoading}
+                      className="px-6 py-3 rounded-xl border border-red-500 text-red-400 hover:bg-red-500/10 transition cursor-pointer disabled:opacity-50"
+                    >
+                      {googleLoading
+                        ? "Disconnecting..."
+                        : "Disconnect Google"}
+                    </button>
+                  ) : (
+                    <button
+                      onClick={connectGoogle}
+                      disabled={googleLoading}
+                      className="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition cursor-pointer disabled:opacity-50"
+                    >
+                      {googleLoading
+                        ? "Connecting..."
+                        : "Connect Google"}
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
 
 

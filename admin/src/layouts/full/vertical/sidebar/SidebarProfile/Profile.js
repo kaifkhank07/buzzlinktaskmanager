@@ -47,7 +47,7 @@ export const Profile = () => {
             </Typography>
 
             <Typography variant="caption" color="textSecondary" display="block">
-              {user?.role || 'user'}
+              {user?.role?.name || 'user'}
             </Typography>
           </Box>
 

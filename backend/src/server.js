@@ -16,6 +16,9 @@ import resourcebookingRouter from "./routes/resourcesbooking.routes.js";
 import credentialRouter from "./routes/credential.routes.js";
 import credentialAccessRouter from "./routes/credentialaccess.routes.js";
 
+import permissionRouter from "./routes/permission.routes.js";
+import googleRouter from "./routes/google.routes.js";
+
 // App Config
 const app = express();
 configDotenv();
@@ -71,6 +74,10 @@ app.use("/api/resource", resourcesRouter);
 app.use("/api/resource-booking", resourcebookingRouter);
 app.use("/api/credential", credentialRouter);
 app.use("/api/credential-access", credentialAccessRouter);
+
+app.use("/api/permission", permissionRouter);
+app.use("/api/google", googleRouter);
+
 
 // 404
 app.use((req, res) => {

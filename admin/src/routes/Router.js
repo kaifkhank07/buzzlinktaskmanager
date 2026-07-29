@@ -15,6 +15,7 @@ const EcommerceDash = Loadable(lazy(() => import('../views/dashboard/Ecommerce')
 // My
 const RoleListing = Loadable(lazy(() => import('../views/admin/User/RoleListing')));
 const UserListing = Loadable(lazy(() => import('../views/admin/User/UserListing')));
+const PermissionListing = Loadable(lazy(() => import('../views/admin/User/PermissionListing')));
 const CustomerListing = Loadable(lazy(() => import('../views/admin/Customer/CustomerListing')));
 const ClientListing = Loadable(lazy(() => import('../views/admin/Client/ClientListing')));
 const ProjectListing = Loadable(lazy(() => import('../views/admin/Project/ProjectListing')));
@@ -205,6 +206,7 @@ const Router = [
 
       { path: '/dashboards/role-list', exact: true, element: <RoleListing /> },
       { path: '/dashboards/user-list', exact: true, element: <UserListing /> },
+      { path: '/dashboards/permission-list', exact: true, element: <PermissionListing /> },
       { path: '/dashboards/customer-list', exact: true, element: <CustomerListing /> },
       { path: '/dashboards/client-list', exact: true, element: <ClientListing /> },
       { path: '/dashboards/project-list', exact: true, element: <ProjectListing /> },

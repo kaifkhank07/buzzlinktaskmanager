@@ -12,7 +12,7 @@ const SECRET_KEY = process.env.USER_PASSWORD_SECRET_KEY;
 const OTP_SECRET_KEY = process.env.OTP_SECRET_KEY;
 
 const hashToken = (token) => {
-  return crypto.createHash("sha256").update(token).digest("hex");
+    return crypto.createHash("sha256").update(token).digest("hex");
 };
 
 const getAccessSecret = () => process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET;
@@ -340,7 +340,15 @@ export const login = async (req, res) => {
         const user = await User.findOne({
             email,
             isDeleted: false,
-        }).select("+password +passwordIv");
+        }).select("+password +passwordIv")
+            .populate({
+                path: "permissions",
+                select: "name code module",
+            })
+            .populate({
+                path: "role",
+                select: "name",
+            });
 
         if (!user) {
             return res.status(401).json({
@@ -487,8 +495,22 @@ export const login = async (req, res) => {
 export const getProfile = async (req, res) => {
     try {
         const user = await User.findById(req.user.userId)
-            .populate("department", "name")
-            .populate("role", "name")
+            .populate({
+                path: "permissions",
+                select: "name code module",
+            })
+            .populate({
+                path: "role",
+                select: "name",
+            })
+            .populate({
+                path: "department",
+                select: "name",
+            })
+            .populate({
+                path: "customer",
+                select: "name customerId",
+            })
             .select("-password");
 
         if (!user) {

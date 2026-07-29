@@ -46,6 +46,12 @@ const Menuitems = [
         icon: IconUserCog,
         href: "/dashboards/user-list",
       },
+      {
+        id: uniqueId(),
+        title: "Permission",
+        icon: IconUserCog,
+        href: "/dashboards/permission-list",
+      },
     ],
   },
 

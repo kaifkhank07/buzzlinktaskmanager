@@ -22,6 +22,14 @@ export interface Task {
     email: string;
   } | string | null;
   assignedDate?: string;
+
+  googleTask?: {
+    enabled: boolean;
+    taskId?: string;
+    syncStatus?: "pending" | "synced" | "failed";
+    lastSyncedAt?: string;
+  };
+
   completedDate?: string;
   createdBy?: {
     _id: string;
@@ -50,7 +58,7 @@ interface TaskStore {
 
   tasks: Task[];
   totalTasks: number;
-  
+
   myTasks: Task[];
   totalMyTasks: number;
 
@@ -73,10 +81,10 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
 
   tasks: [],
   totalTasks: 0,
-  
+
   myTasks: [],
   totalMyTasks: 0,
-  
+
   currentTask: null,
 
   createTask: async (formData) => {
