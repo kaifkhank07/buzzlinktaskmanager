@@ -87,7 +87,7 @@ export const useClientStore = create<ClientStore>((set, get) => ({
       }
 
       const { data } = await axios.post(
-        `${get().backendUrl}/api/client/create`,
+        `${get().backendUrl}/api/client/frontend/create`,
         payload,
         {
           withCredentials: true,
@@ -115,7 +115,7 @@ export const useClientStore = create<ClientStore>((set, get) => ({
       const myCustomerId = useAuthStore.getState().myCustomerId;
 
       const { data } = await axios.get(
-        `${get().backendUrl}/api/client/list`,
+        `${get().backendUrl}/api/client/frontend/list`,
         {
           params: {
             ...params,
@@ -150,7 +150,7 @@ export const useClientStore = create<ClientStore>((set, get) => ({
       get().setClientLoading(true);
 
       const { data } = await axios.put(
-        `${get().backendUrl}/api/client/details/${clientId}`,
+        `${get().backendUrl}/api/client/frontend/details/${clientId}`,
         formData,
         {
           withCredentials: true,
@@ -183,7 +183,7 @@ export const useClientStore = create<ClientStore>((set, get) => ({
       get().setClientLoading(true);
 
       const { data } = await axios.delete(
-        `${get().backendUrl}/api/client/details/${clientId}`,
+        `${get().backendUrl}/api/client/frontend/details/${clientId}`,
         {
           withCredentials: true,
         }

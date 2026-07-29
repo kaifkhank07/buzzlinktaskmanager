@@ -8,7 +8,7 @@ import Loading from "@/components/Dashboard/Utils/Loading";
 import CreateProject from "@/components/Dashboard/Project/CreateProject";
 import EditProject from "@/components/Dashboard/Project/EditProject";
 import ConfirmModal from "@/components/Dashboard/Utils/ConfirmModal";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, RefreshCcw } from "lucide-react";
 
 export default function ListProject() {
   const router = useRouter();
@@ -25,6 +25,14 @@ export default function ListProject() {
   const [type, setType] = useState("");
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
+
+  const handleResetFilters = () => {
+    setSearch("");
+    setStatus("");
+    setType("");
+    setPage(1);
+    setLimit(10);
+  };
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -79,7 +87,7 @@ export default function ListProject() {
 
       {/* FILTERS */}
       <div className="px-4 sm:px-6 py-4 border-b border-white/5 bg-[#0c0f14] shrink-0">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           {/* Search */}
           <div>
             <label className="block text-xs text-zinc-400 mb-1">
@@ -143,6 +151,18 @@ export default function ListProject() {
               <option value={20} className="bg-[#12151c]">20</option>
               <option value={50} className="bg-[#12151c]">50</option>
             </select>
+          </div>
+
+          {/* Reset */}
+          <div className="flex items-end">
+            <button
+              onClick={handleResetFilters}
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white hover:bg-white/[0.08] transition cursor-pointer"
+              title="Reset Filters"
+            >
+              <RefreshCcw size={16} />
+              <span>Reset</span>
+            </button>
           </div>
         </div>
       </div>

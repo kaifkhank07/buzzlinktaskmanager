@@ -2,8 +2,12 @@ import mongoose from "mongoose";
 import Permission from "../models/permission.model.js";
 import User from "../models/user.model.js";
 
+// ===========================
+// Super Admin APIs
+// ===========================
+
 // Create Permission
-export const createPermission = async (req, res) => {
+export const adminCreatePermission = async (req, res) => {
     try {
         const { name, code, module } = req.body;
         if (!name || !code || !module) {
@@ -48,7 +52,7 @@ export const createPermission = async (req, res) => {
 };
 
 // Get All Permissions
-export const getPermissions = async (req, res) => {
+export const adminGetPermissions = async (req, res) => {
     try {
         const {
             page = 1,
@@ -114,7 +118,7 @@ export const getPermissions = async (req, res) => {
 };
 
 // Get Permission
-export const getPermissionById = async (req, res) => {
+export const adminGetPermissionById = async (req, res) => {
     try {
         const { permissionId } = req.params;
 
@@ -148,7 +152,7 @@ export const getPermissionById = async (req, res) => {
 };
 
 // Update Permission
-export const updatePermission = async (req, res) => {
+export const adminUpdatePermission = async (req, res) => {
     try {
         const { permissionId } = req.params;
 
@@ -169,7 +173,6 @@ export const updatePermission = async (req, res) => {
         }
 
         if (req.body.name || req.body.code) {
-
             const exists = await Permission.findOne({
                 _id: {
                     $ne: permissionId,
@@ -213,9 +216,8 @@ export const updatePermission = async (req, res) => {
 };
 
 // Delete Permission
-export const deletePermission = async (req, res) => {
+export const adminDeletePermission = async (req, res) => {
     try {
-
         const { permissionId } = req.params;
 
         if (!mongoose.Types.ObjectId.isValid(permissionId)) {
@@ -238,7 +240,6 @@ export const deletePermission = async (req, res) => {
             success: true,
             message: "Permission deleted successfully.",
         });
-
     } catch (error) {
         console.error("Delete Permission Error:", error);
         return res.status(500).json({
@@ -249,9 +250,8 @@ export const deletePermission = async (req, res) => {
 };
 
 // Group By Module
-export const getPermissionsByModule = async (req, res) => {
+export const adminGetPermissionsByModule = async (req, res) => {
     try {
-
         const permissions = await Permission.find()
             .sort({
                 module: 1,
@@ -259,22 +259,17 @@ export const getPermissionsByModule = async (req, res) => {
             });
 
         const grouped = permissions.reduce((acc, permission) => {
-
             if (!acc[permission.module]) {
                 acc[permission.module] = [];
             }
-
             acc[permission.module].push(permission);
-
             return acc;
-
         }, {});
 
         return res.status(200).json({
             success: true,
             data: grouped,
         });
-
     } catch (error) {
         console.error("Group Permission Error:", error);
         return res.status(500).json({
@@ -285,7 +280,7 @@ export const getPermissionsByModule = async (req, res) => {
 };
 
 // Get User Permissions
-export const getUserPermissions = async (req, res) => {
+export const adminGetUserPermissions = async (req, res) => {
   try {
     const { userId } = req.params;
 
@@ -313,7 +308,7 @@ export const getUserPermissions = async (req, res) => {
 };
 
 // Update User Permissions
-export const updateUserPermissions = async (req, res) => {
+export const adminUpdateUserPermissions = async (req, res) => {
   try {
     const { userId } = req.params;
     const { permissions } = req.body;
@@ -346,3 +341,16 @@ export const updateUserPermissions = async (req, res) => {
     });
   }
 };
+
+// ===========================
+// Frontend APIs (Admin/Employee)
+// ===========================
+
+export const frontendCreatePermission = adminCreatePermission;
+export const frontendGetPermissions = adminGetPermissions;
+export const frontendGetPermissionById = adminGetPermissionById;
+export const frontendUpdatePermission = adminUpdatePermission;
+export const frontendDeletePermission = adminDeletePermission;
+export const frontendGetPermissionsByModule = adminGetPermissionsByModule;
+export const frontendGetUserPermissions = adminGetUserPermissions;
+export const frontendUpdateUserPermissions = adminUpdateUserPermissions;

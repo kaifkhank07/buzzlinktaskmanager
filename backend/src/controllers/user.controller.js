@@ -23,8 +23,12 @@ const REFRESH_TOKEN_EXPIRY = process.env.JWT_REFRESH_EXPIRES_IN || "30d";
 const ACCESS_TOKEN_MS = 15 * 60 * 1000; // 15 mins
 const REFRESH_TOKEN_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
+// ===========================
+// Super Admin APIs
+// ===========================
+
 // Create User
-export const createUser = async (req, res) => {
+export const adminCreateUser = async (req, res) => {
     try {
         const {
             name,
@@ -86,7 +90,7 @@ export const createUser = async (req, res) => {
 };
 
 // Get All Users
-export const getUsers = async (req, res) => {
+export const adminGetUsers = async (req, res) => {
     try {
         const page = Number(req.query.page) || 1;
         const limit = Number(req.query.limit) || 10;
@@ -99,7 +103,6 @@ export const getUsers = async (req, res) => {
         const order = req.query.order === "asc" ? 1 : -1;
 
         const query = {
-            // isDeleted: false,
             $or: [
                 { name: { $regex: search, $options: "i" } },
                 { email: { $regex: search, $options: "i" } },
@@ -144,7 +147,7 @@ export const getUsers = async (req, res) => {
 };
 
 // Get User
-export const getUserById = async (req, res) => {
+export const adminGetUserById = async (req, res) => {
     try {
         const user = await User.findOne({
             _id: req.params.userId,
@@ -175,7 +178,7 @@ export const getUserById = async (req, res) => {
 };
 
 // Update User
-export const updateUser = async (req, res) => {
+export const adminUpdateUser = async (req, res) => {
     try {
         const user = await User.findOne({
             _id: req.params.userId,
@@ -264,7 +267,7 @@ export const updateUser = async (req, res) => {
 };
 
 // Soft Delete
-export const deleteUser = async (req, res) => {
+export const adminDeleteUser = async (req, res) => {
     try {
         const user = await User.findOne({
             _id: req.params.userId,
@@ -280,8 +283,7 @@ export const deleteUser = async (req, res) => {
 
         user.isDeleted = true;
         user.deletedAt = new Date();
-
-        // user.deletedBy = req.user._id;
+        user.deletedBy = req.user?.userId || null;
 
         await user.save();
 
@@ -298,7 +300,7 @@ export const deleteUser = async (req, res) => {
 };
 
 // Restore User
-export const restoreUser = async (req, res) => {
+export const adminRestoreUser = async (req, res) => {
     try {
         const user = await User.findOne({
             _id: req.params.userId,
@@ -331,12 +333,361 @@ export const restoreUser = async (req, res) => {
     }
 };
 
+// Decrypt User Password
+export const adminDecryptUserPassword = async (req, res) => {
+    try {
+        const user = await User.findOne({
+            _id: req.params.userId,
+            isDeleted: false,
+        }).select("+password +passwordIv");
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found",
+            });
+        }
+
+        if (!user.passwordIv) {
+            return res.status(400).json({
+                success: false,
+                message: "Password is stored as a non-decryptable hash. It will be encrypted after the user's next login.",
+            });
+        }
+
+        const decryptedPassword = decrypt(user.password, user.passwordIv, SECRET_KEY);
+
+        res.status(200).json({
+            success: true,
+            password: decryptedPassword,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+
+// ===========================
+// Frontend APIs (Admin/Employee)
+// ===========================
+
+// Create User (Frontend)
+export const frontendCreateUser = async (req, res) => {
+    try {
+        const {
+            name,
+            email,
+            password,
+            type,
+            department,
+            role,
+            phone,
+            isActive,
+        } = req.body;
+
+        // Force tenant isolation
+        const customer = req.user.customer;
+
+        if (type === "super-admin") {
+            return res.status(403).json({
+                success: false,
+                message: "Unauthorized to create super-admin",
+            });
+        }
+
+        const emailExists = await User.findOne({
+            email,
+            isDeleted: false,
+        });
+
+        if (emailExists) {
+            return res.status(409).json({
+                success: false,
+                message: "Email already exists",
+            });
+        }
+
+        const { encryptedText, iv } = encrypt(password, SECRET_KEY);
+
+        const user = await User.create({
+            name,
+            email,
+            password: encryptedText,
+            passwordIv: iv,
+            type: type || "employee",
+            department: department === "" ? undefined : department,
+            role: role === "" ? undefined : role,
+            customer, // Overridden by tenant context
+            phone,
+            isActive,
+        });
+
+        res.status(201).json({
+            success: true,
+            message: "User created successfully",
+            data: user,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Get All Users (Frontend)
+export const frontendGetUsers = async (req, res) => {
+    try {
+        const page = Number(req.query.page) || 1;
+        const limit = Number(req.query.limit) || 10;
+
+        const search = req.query.search || "";
+        const isDeleted = req.query.isDeleted;
+
+        const sortBy = req.query.sortBy || "createdAt";
+        const order = req.query.order === "asc" ? 1 : -1;
+
+        // Force tenant isolation
+        const customerId = req.user.customer;
+
+        const query = {
+            customer: customerId, // Enforced
+            $or: [
+                { name: { $regex: search, $options: "i" } },
+                { email: { $regex: search, $options: "i" } },
+                { userId: { $regex: search, $options: "i" } },
+            ],
+        };
+
+        // Filter by deleted status
+        if (isDeleted !== undefined) {
+            query.isDeleted = isDeleted === "true";
+        }
+
+        const total = await User.countDocuments(query);
+
+        const users = await User.find(query)
+            .populate("department", "name")
+            .populate("role", "name")
+            .populate("customer", "name customerId")
+            .select("-password")
+            .sort({ [sortBy]: order })
+            .skip((page - 1) * limit)
+            .limit(limit);
+
+        res.status(200).json({
+            success: true,
+            total,
+            page,
+            limit,
+            data: users,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Get User (Frontend)
+export const frontendGetUserById = async (req, res) => {
+    try {
+        const user = await User.findOne({
+            _id: req.params.userId,
+            customer: req.user.customer, // Enforced
+            isDeleted: false,
+        })
+            .populate("department", "name")
+            .populate("role", "name")
+            .populate("customer", "name customerId")
+            .select("-password");
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found",
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            data: user,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Update User (Frontend)
+export const frontendUpdateUser = async (req, res) => {
+    try {
+        const user = await User.findOne({
+            _id: req.params.userId,
+            customer: req.user.customer, // Enforced
+            isDeleted: false,
+        }).select("+password");
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found",
+            });
+        }
+
+        const userType = req.body.type ?? user.type;
+        if (userType === "super-admin") {
+            return res.status(403).json({
+                success: false,
+                message: "Unauthorized to make users super-admin",
+            });
+        }
+
+        if (req.body.email) {
+            const emailExists = await User.findOne({
+                email: req.body.email,
+                _id: { $ne: req.params.userId },
+                isDeleted: false,
+            });
+
+            if (emailExists) {
+                return res.status(409).json({
+                    success: false,
+                    message: "Email already exists",
+                });
+            }
+        }
+
+        if (req.body.userId) {
+            const userIdExists = await User.findOne({
+                userId: req.body.userId,
+                _id: { $ne: req.params.userId },
+                isDeleted: false,
+            });
+
+            if (userIdExists) {
+                return res.status(409).json({
+                    success: false,
+                    message: "User ID already exists",
+                });
+            }
+        }
+
+        if (req.body.password) {
+            const { encryptedText, iv } = encrypt(req.body.password, SECRET_KEY);
+            user.password = encryptedText;
+            user.passwordIv = iv;
+        }
+
+        user.userId = req.body.userId ?? user.userId;
+        user.name = req.body.name ?? user.name;
+        user.email = req.body.email ?? user.email;
+        user.type = userType;
+        user.department = (req.body.department === "" ? undefined : req.body.department) ?? user.department;
+        user.role = (req.body.role === "" ? undefined : req.body.role) ?? user.role;
+        user.phone = req.body.phone ?? user.phone;
+        user.isActive = req.body.isActive ?? user.isActive;
+        // customer remains untouched to maintain tenant isolation
+
+        await user.save();
+
+        res.status(200).json({
+            success: true,
+            message: "User updated successfully",
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Soft Delete (Frontend)
+export const frontendDeleteUser = async (req, res) => {
+    try {
+        const user = await User.findOne({
+            _id: req.params.userId,
+            customer: req.user.customer, // Enforced
+            isDeleted: false,
+        });
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found",
+            });
+        }
+
+        user.isDeleted = true;
+        user.deletedAt = new Date();
+        user.deletedBy = req.user.userId;
+
+        await user.save();
+
+        res.status(200).json({
+            success: true,
+            message: "User deleted successfully",
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Restore User (Frontend)
+export const frontendRestoreUser = async (req, res) => {
+    try {
+        const user = await User.findOne({
+            _id: req.params.userId,
+            customer: req.user.customer, // Enforced
+            isDeleted: true,
+        });
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "Deleted user not found",
+            });
+        }
+
+        user.isDeleted = false;
+        user.deletedAt = null;
+        user.deletedBy = null;
+
+        await user.save();
+
+        res.status(200).json({
+            success: true,
+            message: "User restored successfully",
+            data: user,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+
+// ===========================
+// Shared Authentication & Profile APIs
+// ===========================
+
 // Login User
 export const login = async (req, res) => {
     try {
         const { email, password } = req.body;
 
-        // Find user by email and explicitly select password and passwordIv fields
         const user = await User.findOne({
             email,
             isDeleted: false,
@@ -364,11 +715,9 @@ export const login = async (req, res) => {
             });
         }
 
-        // Compare password
         let isMatch = false;
 
         if (!user.passwordIv) {
-            // Existing user with bcrypt password - compare and migrate
             isMatch = await bcrypt.compare(password, user.password);
             if (isMatch) {
                 try {
@@ -382,7 +731,6 @@ export const login = async (req, res) => {
                 }
             }
         } else {
-            // New or migrated user with AES encrypted password
             const decryptedPassword = decrypt(user.password, user.passwordIv, SECRET_KEY);
             isMatch = password === decryptedPassword;
         }
@@ -394,18 +742,17 @@ export const login = async (req, res) => {
             });
         }
 
-        // Device ID binding
         let deviceId = req.cookies?.deviceId || req.headers["x-device-id"] || req.body?.deviceId;
         if (!deviceId) {
             deviceId = crypto.randomUUID();
         }
 
-        // Generate Access token (15m)
         const token = jwt.sign(
             {
                 userId: user._id,
                 email: user.email,
                 type: user.type,
+                customer: user.customer, // Added customer ID to JWT for frontend tenant check
             },
             getAccessSecret(),
             {
@@ -413,7 +760,6 @@ export const login = async (req, res) => {
             }
         );
 
-        // Generate Refresh token (30d)
         const refreshToken = jwt.sign(
             {
                 userId: user._id,
@@ -425,11 +771,9 @@ export const login = async (req, res) => {
             }
         );
 
-        // Hash refresh token
         const tokenHash = hashToken(refreshToken);
         const expiresAt = new Date(Date.now() + REFRESH_TOKEN_MS);
 
-        // Delete any existing session for this user + deviceId and insert new token
         await RefreshToken.deleteMany({ user: user._id, deviceId });
 
         await RefreshToken.create({
@@ -442,7 +786,6 @@ export const login = async (req, res) => {
             lastUsedAt: new Date(),
         });
 
-        // Define cookie options
         const isProduction = process.env.NODE_ENV === "production";
 
         const accessCookieOptions = {
@@ -458,7 +801,7 @@ export const login = async (req, res) => {
             secure: isProduction,
             sameSite: isProduction ? "none" : "lax",
             maxAge: REFRESH_TOKEN_MS,
-            path: "/api/user",
+            path: "/", // Set to "/" because routes are under "/api/user/admin" and "/api/user/frontend"
         };
 
         const deviceCookieOptions = {
@@ -469,12 +812,10 @@ export const login = async (req, res) => {
             path: "/",
         };
 
-        // Set cookies
         res.cookie("token", token, accessCookieOptions);
         res.cookie("refreshToken", refreshToken, refreshCookieOptions);
         res.cookie("deviceId", deviceId, deviceCookieOptions);
 
-        // Convert mongoose doc to object and remove password
         const userData = user.toObject();
         delete userData.password;
 
@@ -620,14 +961,12 @@ export const refreshToken = async (req, res) => {
         const incomingHash = hashToken(incomingRefreshToken);
         const existingTokenDoc = await RefreshToken.findOne({ user: userId, deviceId });
 
-        // TOKEN REUSE / THEFT DETECTION: Valid JWT but token hash missing from DB
         if (!existingTokenDoc || existingTokenDoc.tokenHash !== incomingHash) {
-            // Security measure: Revoke ALL sessions for this user across all devices!
             await RefreshToken.deleteMany({ user: userId });
 
             const isProduction = process.env.NODE_ENV === "production";
             res.clearCookie("token", { httpOnly: true, secure: isProduction, sameSite: isProduction ? "none" : "lax", path: "/" });
-            res.clearCookie("refreshToken", { httpOnly: true, secure: isProduction, sameSite: isProduction ? "none" : "lax", path: "/api/user" });
+            res.clearCookie("refreshToken", { httpOnly: true, secure: isProduction, sameSite: isProduction ? "none" : "lax", path: "/" });
 
             return res.status(401).json({
                 success: false,
@@ -635,15 +974,14 @@ export const refreshToken = async (req, res) => {
             });
         }
 
-        // ROTATION: Delete used token doc
         await RefreshToken.deleteOne({ _id: existingTokenDoc._id });
 
-        // Generate NEW Access Token & NEW Refresh Token
         const newAccessToken = jwt.sign(
             {
                 userId: user._id,
                 email: user.email,
                 type: user.type,
+                customer: user.customer,
             },
             getAccessSecret(),
             { expiresIn: ACCESS_TOKEN_EXPIRY }
@@ -686,7 +1024,7 @@ export const refreshToken = async (req, res) => {
             secure: isProduction,
             sameSite: isProduction ? "none" : "lax",
             maxAge: REFRESH_TOKEN_MS,
-            path: "/api/user",
+            path: "/",
         });
 
         res.status(200).json({
@@ -727,7 +1065,7 @@ export const logout = async (req, res) => {
             httpOnly: true,
             secure: isProduction,
             sameSite: isProduction ? "none" : "lax",
-            path: "/api/user",
+            path: "/",
         });
 
         res.status(200).json({
@@ -762,7 +1100,7 @@ export const logoutAllDevices = async (req, res) => {
             httpOnly: true,
             secure: isProduction,
             sameSite: isProduction ? "none" : "lax",
-            path: "/api/user",
+            path: "/",
         });
 
         res.status(200).json({
@@ -797,21 +1135,17 @@ export const forgotPassword = async (req, res) => {
             });
         }
 
-        // Generate 6-digit numeric OTP
         const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
-        // Encrypt OTP using AES-256-CBC
         const { encryptedText, iv } = encrypt(otp, OTP_SECRET_KEY);
 
-        // Store OTP details
         user.forgotPasswordOtp = encryptedText;
         user.forgotPasswordOtpIv = iv;
-        user.forgotPasswordOtpExpiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+        user.forgotPasswordOtpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
         user.forgotPasswordOtpAttempts = 0;
 
         await user.save();
 
-        // Send OTP via email
         try {
             await sendOtpEmail(user.email, user.name, otp);
         } catch (mailError) {
@@ -863,7 +1197,6 @@ export const verifyForgotPasswordOtp = async (req, res) => {
             });
         }
 
-        // Check expiry
         if (new Date() > user.forgotPasswordOtpExpiresAt) {
             return res.status(400).json({
                 success: false,
@@ -871,7 +1204,6 @@ export const verifyForgotPasswordOtp = async (req, res) => {
             });
         }
 
-        // Decrypt OTP
         const decryptedOtp = decrypt(user.forgotPasswordOtp, user.forgotPasswordOtpIv, OTP_SECRET_KEY);
 
         if (otp !== decryptedOtp) {
@@ -899,14 +1231,12 @@ export const verifyForgotPasswordOtp = async (req, res) => {
             });
         }
 
-        // OTP is correct - clear OTP details
         user.forgotPasswordOtp = null;
         user.forgotPasswordOtpIv = null;
         user.forgotPasswordOtpExpiresAt = null;
         user.forgotPasswordOtpAttempts = 0;
         await user.save();
 
-        // Generate reset token
         const resetToken = jwt.sign(
             {
                 userId: user._id,
@@ -975,48 +1305,11 @@ export const resetPassword = async (req, res) => {
         user.passwordIv = iv;
         await user.save();
 
-        // Security requirement: Revoke all active sessions across all devices when password is reset
         await RefreshToken.deleteMany({ user: user._id });
 
         res.status(200).json({
             success: true,
             message: "Password reset successfully",
-        });
-    } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: error.message,
-        });
-    }
-};
-
-// Decrypt User Password (Super Admin only)
-export const decryptUserPassword = async (req, res) => {
-    try {
-        const user = await User.findOne({
-            _id: req.params.userId,
-            isDeleted: false,
-        }).select("+password +passwordIv");
-
-        if (!user) {
-            return res.status(404).json({
-                success: false,
-                message: "User not found",
-            });
-        }
-
-        if (!user.passwordIv) {
-            return res.status(400).json({
-                success: false,
-                message: "Password is stored as a non-decryptable hash. It will be encrypted after the user's next login.",
-            });
-        }
-
-        const decryptedPassword = decrypt(user.password, user.passwordIv, SECRET_KEY);
-
-        res.status(200).json({
-            success: true,
-            password: decryptedPassword,
         });
     } catch (error) {
         res.status(500).json({

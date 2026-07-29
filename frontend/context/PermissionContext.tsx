@@ -61,7 +61,7 @@ export const usePermissionStore = create<PermissionStore>((set, get) => ({
       get().setPermissionLoading(true);
 
       const { data } = await axios.post(
-        `${get().backendUrl}/api/permission/create`,
+        `${get().backendUrl}/api/permission/frontend/create`,
         formData,
         {
           withCredentials: true,
@@ -88,7 +88,7 @@ export const usePermissionStore = create<PermissionStore>((set, get) => ({
       get().setPermissionLoading(true);
 
       const { data } = await axios.get(
-        `${get().backendUrl}/api/permission/list`,
+        `${get().backendUrl}/api/permission/frontend/list`,
         {
           params,
           withCredentials: true,
@@ -118,7 +118,7 @@ export const usePermissionStore = create<PermissionStore>((set, get) => ({
   getPermissionById: async (permissionId) => {
     try {
       const { data } = await axios.get(
-        `${get().backendUrl}/api/permission/details/${permissionId}`,
+        `${get().backendUrl}/api/permission/frontend/details/${permissionId}`,
         {
           withCredentials: true,
         }
@@ -140,7 +140,7 @@ export const usePermissionStore = create<PermissionStore>((set, get) => ({
       get().setPermissionLoading(true);
 
       const { data } = await axios.put(
-        `${get().backendUrl}/api/permission/details/${permissionId}`,
+        `${get().backendUrl}/api/permission/frontend/details/${permissionId}`,
         formData,
         {
           withCredentials: true,
@@ -175,7 +175,7 @@ export const usePermissionStore = create<PermissionStore>((set, get) => ({
       get().setPermissionLoading(true);
 
       const { data } = await axios.delete(
-        `${get().backendUrl}/api/permission/details/${permissionId}`,
+        `${get().backendUrl}/api/permission/frontend/details/${permissionId}`,
         {
           withCredentials: true,
         }
@@ -206,7 +206,7 @@ export const usePermissionStore = create<PermissionStore>((set, get) => ({
   getPermissionsByModule: async () => {
     try {
       const { data } = await axios.get(
-        `${get().backendUrl}/api/permission/group-by-module`,
+        `${get().backendUrl}/api/permission/frontend/group-by-module`,
         {
           withCredentials: true,
         }

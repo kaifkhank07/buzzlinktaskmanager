@@ -35,7 +35,7 @@ export const useGoogleStore = create<GoogleStore>((set, get) => ({
       get().setGoogleLoading(true);
 
       const { data } = await axios.get(
-        `${get().backendUrl}/api/google/status`,
+        `${get().backendUrl}/api/google/frontend/status`,
         {
           withCredentials: true,
         }
@@ -72,7 +72,7 @@ export const useGoogleStore = create<GoogleStore>((set, get) => ({
       get().setGoogleLoading(true);
 
       const { data } = await axios.get(
-        `${get().backendUrl}/api/google/connect`,
+        `${get().backendUrl}/api/google/frontend/connect`,
         {
           withCredentials: true,
         }
@@ -99,7 +99,7 @@ export const useGoogleStore = create<GoogleStore>((set, get) => ({
       get().setGoogleLoading(true);
 
       const { data } = await axios.delete(
-        `${get().backendUrl}/api/google/disconnect`,
+        `${get().backendUrl}/api/google/frontend/disconnect`,
         {
           withCredentials: true,
         }

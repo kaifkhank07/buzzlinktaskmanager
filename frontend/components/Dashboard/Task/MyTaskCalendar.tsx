@@ -39,6 +39,14 @@ export default function MyTaskCalendar({ refreshKey }: MyTaskCalendarProps) {
   const [sortBy, setSortBy] = useState("createdAt");
   const [order, setOrder] = useState("desc");
 
+  const handleResetFilters = () => {
+    setStatus("");
+    setDueDate("");
+    setAssignedDate("");
+    setSortBy("createdAt");
+    setOrder("desc");
+  };
+
   useEffect(() => {
     fetchTasks();
   }, [status, dueDate, assignedDate, sortBy, order, refreshKey, currentMonth]);
@@ -92,7 +100,7 @@ export default function MyTaskCalendar({ refreshKey }: MyTaskCalendarProps) {
     <div className="overflow-hidden bg-[#0c0f14] text-white flex flex-col">
       {/* FILTERS */}
       <div className="px-4 sm:px-6 py-4 border-b border-white/5 bg-[#0c0f14]">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
           <div>
             <label className="block text-xs text-zinc-400 mb-1">Status</label>
             <select
@@ -150,6 +158,17 @@ export default function MyTaskCalendar({ refreshKey }: MyTaskCalendarProps) {
               <option value="desc" className="bg-[#12151c]">Descending</option>
               <option value="asc" className="bg-[#12151c]">Ascending</option>
             </select>
+          </div>
+          {/* Reset */}
+          <div className="flex items-end">
+            <button
+              onClick={handleResetFilters}
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white hover:bg-white/[0.08] transition cursor-pointer"
+              title="Reset Filters"
+            >
+              <RefreshCcw size={16} />
+              <span>Reset</span>
+            </button>
           </div>
         </div>
       </div>

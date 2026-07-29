@@ -1,5 +1,6 @@
 import { google } from "googleapis";
 import GoogleAccount from "../models/googleaccount.model.js";
+import Task from "../models/task.model.js";
 
 const getGoogleClient = async (userId) => {
     const account = await GoogleAccount.findOne({
@@ -170,6 +171,46 @@ export const deleteGoogleTask = async (task) => {
     });
 
     return true;
+};
+
+// Sync all existing tasks that were created/assigned before Google Task connection
+export const syncExistingTasksToGoogle = async (userId) => {
+    try {
+        const tasksToSync = await Task.find({
+            assignedTo: userId,
+            $or: [
+                { "googleTask.enabled": { $ne: true } },
+                { "googleTask.taskId": { $in: [null, ""] } },
+            ],
+        });
+
+        if (tasksToSync.length === 0) {
+            return;
+        }
+
+        for (const task of tasksToSync) {
+            try {
+                const googleTask = await createGoogleTask(task);
+                if (googleTask) {
+                    task.googleTask = {
+                        enabled: true,
+                        taskId: googleTask.id,
+                        taskListId: "@default",
+                        etag: googleTask.etag,
+                        selfLink: googleTask.selfLink,
+                        lastSyncedAt: new Date(),
+                        syncStatus: "synced",
+                        lastSyncError: "",
+                    };
+                    await task.save();
+                }
+            } catch (taskErr) {
+                console.error(`Error syncing task ${task._id} to Google Tasks:`, taskErr);
+            }
+        }
+    } catch (err) {
+        console.error("Error in syncExistingTasksToGoogle:", err);
+    }
 };
 
 export { getGoogleClient };

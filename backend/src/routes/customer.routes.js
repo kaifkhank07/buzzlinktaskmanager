@@ -1,23 +1,25 @@
 import express from "express";
-import { createCustomer, deleteCustomer, getCustomerById, getCustomers, updateCustomer } from "../controllers/customer.controller.js";
-import { authenticate } from "../middlewares/auth.js";
+import {
+    adminCreateCustomer,
+    adminGetCustomers,
+    adminGetCustomerById,
+    adminUpdateCustomer,
+    adminDeleteCustomer
+} from "../controllers/customer.controller.js";
+import { authenticate, authorizeSuperAdmin } from "../middlewares/auth.js";
 import validate from "../middlewares/validate.js";
 import {
     createCustomerSchema,
     updateCustomerSchema,
 } from "../validations/customer.validation.js";
 
+const router = express.Router();
 
-const customerRouter = express.Router();
+// Admin routes
+router.post("/admin/create", authenticate, authorizeSuperAdmin, validate(createCustomerSchema), adminCreateCustomer);
+router.get("/admin/list", authenticate, authorizeSuperAdmin, adminGetCustomers);
+router.get("/admin/details/:customerId", authenticate, authorizeSuperAdmin, adminGetCustomerById);
+router.put("/admin/details/:customerId", authenticate, authorizeSuperAdmin, validate(updateCustomerSchema), adminUpdateCustomer);
+router.delete("/admin/details/:customerId", authenticate, authorizeSuperAdmin, adminDeleteCustomer);
 
-customerRouter.post("/create", validate(createCustomerSchema), createCustomer);
-
-customerRouter.get("/list", getCustomers);
-
-customerRouter.get("/details/:customerId", getCustomerById);
-
-customerRouter.put("/details/:customerId", validate(updateCustomerSchema), updateCustomer);
-
-customerRouter.delete("/details/:customerId", deleteCustomer);
-
-export default customerRouter;
+export default router;

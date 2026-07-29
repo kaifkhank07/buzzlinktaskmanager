@@ -75,7 +75,7 @@ export const useResourceStore = create<ResourceStore>((set, get) => ({
       }
 
       const { data } = await axios.post(
-        `${get().backendUrl}/api/resource/create`,
+        `${get().backendUrl}/api/resource/frontend/create`,
         payload,
         {
           withCredentials: true,
@@ -102,7 +102,7 @@ export const useResourceStore = create<ResourceStore>((set, get) => ({
       const myCustomerId = useAuthStore.getState().myCustomerId;
 
       const { data } = await axios.get(
-        `${get().backendUrl}/api/resource/list`,
+        `${get().backendUrl}/api/resource/frontend/list`,
         {
           params: {
             ...params,
@@ -136,7 +136,7 @@ export const useResourceStore = create<ResourceStore>((set, get) => ({
       get().setResourceLoading(true);
 
       const { data } = await axios.get(
-        `${get().backendUrl}/api/resource/details/${resourceId}`,
+        `${get().backendUrl}/api/resource/frontend/details/${resourceId}`,
         { withCredentials: true }
       );
 
@@ -158,7 +158,7 @@ export const useResourceStore = create<ResourceStore>((set, get) => ({
       get().setResourceLoading(true);
 
       const { data } = await axios.put(
-        `${get().backendUrl}/api/resource/details/${resourceId}`,
+        `${get().backendUrl}/api/resource/frontend/details/${resourceId}`,
         formData,
         { withCredentials: true }
       );
@@ -181,7 +181,7 @@ export const useResourceStore = create<ResourceStore>((set, get) => ({
       get().setResourceLoading(true);
 
       const { data } = await axios.delete(
-        `${get().backendUrl}/api/resource/details/${resourceId}`,
+        `${get().backendUrl}/api/resource/frontend/details/${resourceId}`,
         { withCredentials: true }
       );
 

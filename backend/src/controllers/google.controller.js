@@ -1,13 +1,17 @@
 import { oauth2Client, SCOPES } from "../utils/googleClient.js";
 import GoogleAccount from "../models/googleaccount.model.js";
 import { google } from "googleapis";
+import { syncExistingTasksToGoogle } from "../services/googleTask.service.js";
 
-export const connectGoogle = async (req, res) => {
+// ===========================
+// Super Admin APIs
+// ===========================
+
+export const adminConnectGoogle = async (req, res) => {
     const url = oauth2Client.generateAuthUrl({
         access_type: "offline",
         prompt: "consent",
         scope: SCOPES,
-        // state: req.user._id.toString(),
         state: req.user.userId.toString(),
     });
 
@@ -17,7 +21,7 @@ export const connectGoogle = async (req, res) => {
     });
 };
 
-export const googleCallback = async (req, res) => {
+export const adminGoogleCallback = async (req, res) => {
     try {
         const { code, state } = req.query;
 
@@ -48,15 +52,16 @@ export const googleCallback = async (req, res) => {
             }
         );
 
-        // res.redirect(`${process.env.FRONTEND_URL}/settings?google=connected`);
+        // Sync existing tasks to Google Tasks in the background
+        syncExistingTasksToGoogle(state);
+
         res.redirect(`${process.env.FRONTEND_URL}/dashboard/profile?google=connected`);
     } catch (err) {
-        // res.redirect(`${process.env.FRONTEND_URL}/settings?google=failed`);
         res.redirect(`${process.env.FRONTEND_URL}/dashboard/profile?google=failed`);
     }
 };
 
-export const getConnectionStatus = async (req, res) => {
+export const adminGetConnectionStatus = async (req, res) => {
     const account = await GoogleAccount.findOne({
         user: req.user.userId,
     });
@@ -68,7 +73,7 @@ export const getConnectionStatus = async (req, res) => {
     });
 };
 
-export const disconnectGoogle = async (req, res) => {
+export const adminDisconnectGoogle = async (req, res) => {
     await GoogleAccount.findOneAndDelete({
         user: req.user.userId,
     });
@@ -78,3 +83,13 @@ export const disconnectGoogle = async (req, res) => {
         message: "Google account disconnected.",
     });
 };
+
+
+// ===========================
+// Frontend APIs (Admin/Employee)
+// ===========================
+
+export const frontendConnectGoogle = adminConnectGoogle;
+export const frontendGoogleCallback = adminGoogleCallback;
+export const frontendGetConnectionStatus = adminGetConnectionStatus;
+export const frontendDisconnectGoogle = adminDisconnectGoogle;

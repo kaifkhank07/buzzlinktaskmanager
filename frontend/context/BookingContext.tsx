@@ -71,7 +71,7 @@ export const useBookingStore = create<BookingStore>((set, get) => ({
       get().setBookingLoading(true);
 
       const { data } = await axios.post(
-        `${get().backendUrl}/api/resource-booking/create`,
+        `${get().backendUrl}/api/resource-booking/frontend/create`,
         formData,
         { withCredentials: true }
       );
@@ -94,7 +94,7 @@ export const useBookingStore = create<BookingStore>((set, get) => ({
       get().setBookingLoading(true);
 
       const { data } = await axios.get(
-        `${get().backendUrl}/api/resource-booking/list`,
+        `${get().backendUrl}/api/resource-booking/frontend/list`,
         {
           params,
           withCredentials: true,
@@ -122,7 +122,7 @@ export const useBookingStore = create<BookingStore>((set, get) => ({
       get().setBookingLoading(true);
 
       const { data } = await axios.get(
-        `${get().backendUrl}/api/resource-booking/details/${bookingId}`,
+        `${get().backendUrl}/api/resource-booking/frontend/details/${bookingId}`,
         { withCredentials: true }
       );
 
@@ -144,7 +144,7 @@ export const useBookingStore = create<BookingStore>((set, get) => ({
       get().setBookingLoading(true);
 
       const { data } = await axios.put(
-        `${get().backendUrl}/api/resource-booking/details/${bookingId}`,
+        `${get().backendUrl}/api/resource-booking/frontend/details/${bookingId}`,
         formData,
         { withCredentials: true }
       );
@@ -167,7 +167,7 @@ export const useBookingStore = create<BookingStore>((set, get) => ({
       get().setBookingLoading(true);
 
       const { data } = await axios.delete(
-        `${get().backendUrl}/api/resource-booking/details/${bookingId}`,
+        `${get().backendUrl}/api/resource-booking/frontend/details/${bookingId}`,
         { withCredentials: true }
       );
 

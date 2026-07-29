@@ -112,7 +112,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   // REFRESH SESSION
   refreshSession: async () => {
     try {
-      const response = await api.post("/api/user/refresh", {});
+      const response = await api.post("/api/user/frontend/refresh", {});
       if (response.data?.success) {
         await get().fetchProfile();
         return true;
@@ -189,7 +189,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     try {
       get().setLoading(true);
 
-      const response = await api.post("/api/user/login", data);
+      const response = await api.post("/api/user/frontend/login", data);
 
       if (response.data?.success) {
         get().setProfile(response.data.data);
@@ -211,7 +211,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   fetchProfile: async () => {
     try {
       get().setLoading(true);
-      const response = await api.get("/api/user/profile");
+      const response = await api.get("/api/user/frontend/profile");
 
       if (response.data?.success) {
         get().setProfile(response.data.data);
@@ -228,7 +228,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     try {
       get().setLoading(true);
 
-      const response = await api.put("/api/user/profile", data);
+      const response = await api.put("/api/user/frontend/profile", data);
 
       if (response.data?.success) {
         toast.success(response.data.message);
@@ -246,7 +246,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   // LOGOUT (CURRENT DEVICE)
   logout: async () => {
     try {
-      await api.post("/api/user/logout", {});
+      await api.post("/api/user/frontend/logout", {});
     } catch (_) { }
     set({
       profile: null,
@@ -259,7 +259,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   // LOGOUT ALL DEVICES
   logoutAllDevices: async () => {
     try {
-      await api.post("/api/user/logout-all", {});
+      await api.post("/api/user/frontend/logout-all", {});
     } catch (_) { }
     set({
       profile: null,

@@ -15,9 +15,10 @@ import resourcesRouter from "./routes/resources.routes.js";
 import resourcebookingRouter from "./routes/resourcesbooking.routes.js";
 import credentialRouter from "./routes/credential.routes.js";
 import credentialAccessRouter from "./routes/credentialaccess.routes.js";
-
 import permissionRouter from "./routes/permission.routes.js";
 import googleRouter from "./routes/google.routes.js";
+// import { startGoogleTasksSyncCron } from "./jobs/syncGoogleTasks.js";
+import cronRouter from "./routes/cron.routes.js";
 
 // App Config
 const app = express();
@@ -26,6 +27,9 @@ const PORT = process.env.PORT || 5000;
 
 // Database
 connectDB();
+
+// Google Tasks sync cron initialization
+// startGoogleTasksSyncCron();
 
 // Middleware
 app.use(express.json());
@@ -77,6 +81,7 @@ app.use("/api/credential-access", credentialAccessRouter);
 
 app.use("/api/permission", permissionRouter);
 app.use("/api/google", googleRouter);
+app.use("/api/cron", cronRouter);
 
 
 // 404

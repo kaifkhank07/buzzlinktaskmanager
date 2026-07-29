@@ -92,7 +92,7 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
       get().setTaskLoading(true);
 
       const { data } = await axios.post(
-        `${get().backendUrl}/api/task/create`,
+        `${get().backendUrl}/api/task/frontend/create`,
         formData,
         { withCredentials: true }
       );
@@ -114,7 +114,7 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
       const myCustomerId = useAuthStore.getState().myCustomerId;
 
       const { data } = await axios.get(
-        `${get().backendUrl}/api/task/list`,
+        `${get().backendUrl}/api/task/frontend/list`,
         {
           params: {
             ...params,
@@ -146,7 +146,7 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
       get().setTaskLoading(true);
 
       const { data } = await axios.get(
-        `${get().backendUrl}/api/task/my-tasks`,
+        `${get().backendUrl}/api/task/frontend/my-tasks`,
         {
           params: {
             ...params,
@@ -177,7 +177,7 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
       get().setTaskLoading(true);
 
       const { data } = await axios.get(
-        `${get().backendUrl}/api/task/details/${taskId}`,
+        `${get().backendUrl}/api/task/frontend/details/${taskId}`,
         { withCredentials: true }
       );
 
@@ -199,7 +199,7 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
       get().setTaskLoading(true);
 
       const { data } = await axios.put(
-        `${get().backendUrl}/api/task/details/${taskId}`,
+        `${get().backendUrl}/api/task/frontend/details/${taskId}`,
         formData,
         { withCredentials: true }
       );
@@ -232,7 +232,7 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
 
     try {
       const { data } = await axios.patch(
-        `${get().backendUrl}/api/task/status/${taskId}`,
+        `${get().backendUrl}/api/task/frontend/status/${taskId}`,
         { status, message },
         { withCredentials: true }
       );
@@ -252,7 +252,7 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
       get().setTaskLoading(true);
 
       const { data } = await axios.delete(
-        `${get().backendUrl}/api/task/details/${taskId}`,
+        `${get().backendUrl}/api/task/frontend/details/${taskId}`,
         { withCredentials: true }
       );
 

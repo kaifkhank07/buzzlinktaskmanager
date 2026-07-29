@@ -1,7 +1,11 @@
 import Customer from "../models/customer.model.js";
 
+// ===========================
+// Super Admin APIs
+// ===========================
+
 // Create Customer
-export const createCustomer = async (req, res) => {
+export const adminCreateCustomer = async (req, res) => {
     try {
         const { name, email, phone, isActive } = req.body;
 
@@ -38,7 +42,7 @@ export const createCustomer = async (req, res) => {
 };
 
 // Get All Customers
-export const getCustomers = async (req, res) => {
+export const adminGetCustomers = async (req, res) => {
     try {
         const page = Number(req.query.page) || 1;
         const limit = Number(req.query.limit) || 10;
@@ -81,7 +85,7 @@ export const getCustomers = async (req, res) => {
 };
 
 // Get Customer By ID
-export const getCustomerById = async (req, res) => {
+export const adminGetCustomerById = async (req, res) => {
     try {
         const customer = await Customer.findOne({
             _id: req.params.customerId,
@@ -108,7 +112,7 @@ export const getCustomerById = async (req, res) => {
 };
 
 // Update Customer
-export const updateCustomer = async (req, res) => {
+export const adminUpdateCustomer = async (req, res) => {
     try {
         const customer = await Customer.findOne({
             _id: req.params.customerId,
@@ -173,7 +177,7 @@ export const updateCustomer = async (req, res) => {
 };
 
 // Soft Delete Customer
-export const deleteCustomer = async (req, res) => {
+export const adminDeleteCustomer = async (req, res) => {
     try {
         const customer = await Customer.findOne({
             _id: req.params.customerId,
@@ -189,8 +193,6 @@ export const deleteCustomer = async (req, res) => {
 
         customer.isDeleted = true;
         customer.deletedAt = new Date();
-
-        // customer.deletedBy = req.user._id;
 
         await customer.save();
 

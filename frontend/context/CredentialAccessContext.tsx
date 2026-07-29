@@ -98,7 +98,7 @@ export const useCredentialAccessStore = create<CredentialAccessStore>(
                 get().setCredentialAccessLoading(true);
 
                 const { data } = await axios.get(
-                    `${get().backendUrl}/api/credential-access/my-credentials`,
+                    `${get().backendUrl}/api/credential-access/frontend/my-credentials`,
                     {
                         params,
                         withCredentials: true,
@@ -129,7 +129,7 @@ export const useCredentialAccessStore = create<CredentialAccessStore>(
                 get().setCredentialAccessLoading(true);
 
                 const { data } = await axios.get(
-                    `${get().backendUrl}/api/credential-access/list`,
+                    `${get().backendUrl}/api/credential-access/frontend/list`,
                     {
                         withCredentials: true,
                     }
@@ -158,7 +158,7 @@ export const useCredentialAccessStore = create<CredentialAccessStore>(
                 get().setCredentialAccessLoading(true);
 
                 const { data } = await axios.get(
-                    `${get().backendUrl}/api/credential-access/details/${id}`,
+                    `${get().backendUrl}/api/credential-access/frontend/details/${id}`,
                     {
                         withCredentials: true,
                     }
@@ -181,7 +181,7 @@ export const useCredentialAccessStore = create<CredentialAccessStore>(
                 get().setCredentialAccessLoading(true);
 
                 const { data } = await axios.post(
-                    `${get().backendUrl}/api/credential-access/create`,
+                    `${get().backendUrl}/api/credential-access/frontend/create`,
                     {
                         credential,
                         user,
@@ -209,7 +209,7 @@ export const useCredentialAccessStore = create<CredentialAccessStore>(
                 get().setCredentialAccessLoading(true);
 
                 const { data } = await axios.put(
-                    `${get().backendUrl}/api/credential-access/update/${id}`,
+                    `${get().backendUrl}/api/credential-access/frontend/update/${id}`,
                     payload,
                     {
                         withCredentials: true,
@@ -234,7 +234,7 @@ export const useCredentialAccessStore = create<CredentialAccessStore>(
                 get().setCredentialAccessLoading(true);
 
                 const { data } = await axios.patch(
-                    `${get().backendUrl}/api/credential-access/revoke/${id}`,
+                    `${get().backendUrl}/api/credential-access/frontend/revoke/${id}`,
                     {
                         isRevoked: true,
                     },
@@ -261,7 +261,7 @@ export const useCredentialAccessStore = create<CredentialAccessStore>(
                 get().setCredentialAccessLoading(true);
 
                 const { data } = await axios.delete(
-                    `${get().backendUrl}/api/credential-access/delete/${id}`,
+                    `${get().backendUrl}/api/credential-access/frontend/delete/${id}`,
                     {
                         withCredentials: true,
                     }

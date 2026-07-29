@@ -26,7 +26,7 @@ export default function EditUser({ userId, onClose }: { userId: string; onClose:
   useEffect(() => {
     const fetchRoles = async () => {
       try {
-        const { data } = await axios.get(`${backendUrl}/api/role/list`, {
+        const { data } = await axios.get(`${backendUrl}/api/role/frontend/list`, {
           withCredentials: true,
         });
         if (data.success) {

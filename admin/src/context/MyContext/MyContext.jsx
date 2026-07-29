@@ -66,7 +66,7 @@ export const MyContextProvider = ({ children }) => {
     try {
       setAuthLoading(true);
 
-      await axios.post('/api/user/login', { email, password });
+      await axios.post('/api/user/admin/login', { email, password });
 
       await getProfile();
 
@@ -82,7 +82,7 @@ export const MyContextProvider = ({ children }) => {
   // Get Logged User
   const getProfile = async () => {
     try {
-      const { data } = await axios.get('/api/user/profile');
+      const { data } = await axios.get('/api/user/admin/profile');
 
       if (data.success) {
         setUser(data.data);
@@ -95,7 +95,7 @@ export const MyContextProvider = ({ children }) => {
   // Logout
   const logout = async () => {
     try {
-      await axios.post('/api/user/logout');
+      await axios.post('/api/user/admin/logout');
     } catch { }
 
     setUser(null);
@@ -118,7 +118,7 @@ export const MyContextProvider = ({ children }) => {
     try {
       setCustomerLoading(true);
 
-      const { data } = await axios.post("/api/customer/create", formData);
+      const { data } = await axios.post("/api/customer/admin/create", formData);
 
       toast.success(data.message);
 
@@ -136,7 +136,7 @@ export const MyContextProvider = ({ children }) => {
     try {
       setCustomerLoading(true);
 
-      const { data } = await axios.get("/api/customer/list", {
+      const { data } = await axios.get("/api/customer/admin/list", {
         params,
       });
 
@@ -160,7 +160,7 @@ export const MyContextProvider = ({ children }) => {
       setCustomerLoading(true);
 
       const { data } = await axios.put(
-        `/api/customer/details/${customerId}`,
+        `/api/customer/admin/details/${customerId}`,
         formData
       );
 
@@ -181,7 +181,7 @@ export const MyContextProvider = ({ children }) => {
       setCustomerLoading(true);
 
       const { data } = await axios.delete(
-        `/api/customer/details/${customerId}`
+        `/api/customer/admin/details/${customerId}`
       );
 
       toast.success(data.message);
@@ -202,7 +202,7 @@ export const MyContextProvider = ({ children }) => {
     try {
       setRoleLoading(true);
 
-      const { data } = await axios.post("/api/role/create", formData);
+      const { data } = await axios.post("/api/role/admin/create", formData);
 
       toast.success(data.message);
 
@@ -220,7 +220,7 @@ export const MyContextProvider = ({ children }) => {
     try {
       setRoleLoading(true);
 
-      const { data } = await axios.get("/api/role/list", {
+      const { data } = await axios.get("/api/role/admin/list", {
         params,
       });
 
@@ -244,7 +244,7 @@ export const MyContextProvider = ({ children }) => {
       setRoleLoading(true);
 
       const { data } = await axios.put(
-        `/api/role/details/${roleId}`,
+        `/api/role/admin/details/${roleId}`,
         formData
       );
 
@@ -264,7 +264,7 @@ export const MyContextProvider = ({ children }) => {
     try {
       setRoleLoading(true);
 
-      const { data } = await axios.delete(`/api/role/details/${roleId}`);
+      const { data } = await axios.delete(`/api/role/admin/details/${roleId}`);
 
       toast.success(data.message);
 
@@ -284,7 +284,7 @@ export const MyContextProvider = ({ children }) => {
     try {
       setUserLoading(true);
 
-      const { data } = await axios.post('/api/user/create', formData);
+      const { data } = await axios.post('/api/user/admin/create', formData);
 
       toast.success(data.message);
 
@@ -302,7 +302,7 @@ export const MyContextProvider = ({ children }) => {
     try {
       setUserLoading(true);
 
-      const { data } = await axios.get('/api/user/list', {
+      const { data } = await axios.get('/api/user/admin/list', {
         params,
       });
 
@@ -325,7 +325,7 @@ export const MyContextProvider = ({ children }) => {
     try {
       setUserLoading(true);
 
-      const { data } = await axios.put(`/api/user/details/${userId}`, formData);
+      const { data } = await axios.put(`/api/user/admin/details/${userId}`, formData);
 
       toast.success(data.message);
 
@@ -343,7 +343,7 @@ export const MyContextProvider = ({ children }) => {
     try {
       setUserLoading(true);
 
-      const { data } = await axios.delete(`/api/user/details/${userId}`);
+      const { data } = await axios.delete(`/api/user/admin/details/${userId}`);
 
       toast.success(data.message);
 
@@ -363,7 +363,7 @@ export const MyContextProvider = ({ children }) => {
     try {
       setUserLoading(true);
 
-      const { data } = await axios.patch(`/api/user/restore/${userId}`);
+      const { data } = await axios.patch(`/api/user/admin/restore/${userId}`);
 
       toast.success(data.message);
 
@@ -381,7 +381,7 @@ export const MyContextProvider = ({ children }) => {
     try {
       setClientLoading(true);
 
-      const { data } = await axios.post("/api/client/create", formData);
+      const { data } = await axios.post("/api/client/admin/create", formData);
 
       toast.success(data.message);
 
@@ -399,7 +399,7 @@ export const MyContextProvider = ({ children }) => {
     try {
       setClientLoading(true);
 
-      const { data } = await axios.get("/api/client/list", {
+      const { data } = await axios.get("/api/client/admin/list", {
         params,
       });
 
@@ -423,7 +423,7 @@ export const MyContextProvider = ({ children }) => {
       setClientLoading(true);
 
       const { data } = await axios.put(
-        `/api/client/details/${clientId}`,
+        `/api/client/admin/details/${clientId}`,
         formData
       );
 
@@ -444,7 +444,7 @@ export const MyContextProvider = ({ children }) => {
       setClientLoading(true);
 
       const { data } = await axios.delete(
-        `/api/client/details/${clientId}`
+        `/api/client/admin/details/${clientId}`
       );
 
       toast.success(data.message);
@@ -468,7 +468,7 @@ export const MyContextProvider = ({ children }) => {
       setClientLoading(true);
 
       const { data } = await axios.patch(
-        `/api/client/restore/${clientId}`
+        `/api/client/admin/restore/${clientId}`
       );
 
       toast.success(data.message);
@@ -487,7 +487,7 @@ export const MyContextProvider = ({ children }) => {
     try {
       setProjectLoading(true);
 
-      const { data } = await axios.post("/api/project/create", formData);
+      const { data } = await axios.post("/api/project/admin/create", formData);
 
       toast.success(data.message);
 
@@ -505,7 +505,7 @@ export const MyContextProvider = ({ children }) => {
     try {
       setProjectLoading(true);
 
-      const { data } = await axios.get("/api/project/list", {
+      const { data } = await axios.get("/api/project/admin/list", {
         params,
       });
 
@@ -529,7 +529,7 @@ export const MyContextProvider = ({ children }) => {
       setProjectLoading(true);
 
       const { data } = await axios.put(
-        `/api/project/details/${projectId}`,
+        `/api/project/admin/details/${projectId}`,
         formData
       );
 
@@ -550,7 +550,7 @@ export const MyContextProvider = ({ children }) => {
       setProjectLoading(true);
 
       const { data } = await axios.delete(
-        `/api/project/details/${projectId}`
+        `/api/project/admin/details/${projectId}`
       );
 
       toast.success(data.message);
@@ -574,7 +574,7 @@ export const MyContextProvider = ({ children }) => {
       setProjectLoading(true);
 
       const { data } = await axios.patch(
-        `/api/project/restore/${projectId}`
+        `/api/project/admin/restore/${projectId}`
       );
 
       toast.success(data.message);
@@ -594,7 +594,7 @@ export const MyContextProvider = ({ children }) => {
       setTaskLoading(true);
 
       const { data } = await axios.post(
-        "/api/task/create",
+        "/api/task/admin/create",
         formData
       );
 
@@ -618,7 +618,7 @@ export const MyContextProvider = ({ children }) => {
       setTaskLoading(true);
 
       const { data } = await axios.get(
-        "/api/task/list",
+        "/api/task/admin/list",
         {
           params,
         }
@@ -647,7 +647,7 @@ export const MyContextProvider = ({ children }) => {
       setTaskLoading(true);
 
       const { data } = await axios.put(
-        `/api/task/details/${taskId}`,
+        `/api/task/admin/details/${taskId}`,
         formData
       );
 
@@ -674,7 +674,7 @@ export const MyContextProvider = ({ children }) => {
       setTaskLoading(true);
 
       const { data } = await axios.patch(
-        `/api/task/status/${taskId}`,
+        `/api/task/admin/status/${taskId}`,
         formData
       );
 
@@ -698,7 +698,7 @@ export const MyContextProvider = ({ children }) => {
       setTaskLoading(true);
 
       const { data } = await axios.delete(
-        `/api/task/details/${taskId}`
+        `/api/task/admin/details/${taskId}`
       );
 
       toast.success(data.message);
@@ -721,7 +721,7 @@ export const MyContextProvider = ({ children }) => {
       setTaskLoading(true);
 
       const { data } = await axios.patch(
-        `/api/task/restore/${taskId}`
+        `/api/task/admin/restore/${taskId}`
       );
 
       toast.success(data.message);
@@ -744,7 +744,7 @@ export const MyContextProvider = ({ children }) => {
       setTaskCommentLoading(true);
 
       const { data } = await axios.post(
-        `/api/task-comment/create/${taskId}`,
+        `/api/task-comment/admin/create/${taskId}`,
         formData
       );
 
@@ -767,7 +767,7 @@ export const MyContextProvider = ({ children }) => {
       setTaskCommentLoading(true);
 
       const { data } = await axios.get(
-        `/api/task-comment/list/${taskId}`
+        `/api/task-comment/admin/list/${taskId}`
       );
 
       if (data.success) {
@@ -791,7 +791,7 @@ export const MyContextProvider = ({ children }) => {
       setTaskCommentLoading(true);
 
       const { data } = await axios.put(
-        `/api/task-comment/details/${commentId}`,
+        `/api/task-comment/admin/details/${commentId}`,
         formData
       );
 
@@ -814,7 +814,7 @@ export const MyContextProvider = ({ children }) => {
       setTaskCommentLoading(true);
 
       const { data } = await axios.delete(
-        `/api/task-comment/details/${commentId}`
+        `/api/task-comment/admin/details/${commentId}`
       );
 
       toast.success(data.message);
@@ -840,7 +840,7 @@ export const MyContextProvider = ({ children }) => {
       setResourceLoading(true);
 
       const { data } = await axios.post(
-        "/api/resource/create",
+        "/api/resource/admin/create",
         formData
       );
 
@@ -864,7 +864,7 @@ export const MyContextProvider = ({ children }) => {
       setResourceLoading(true);
 
       const { data } = await axios.get(
-        "/api/resource/list",
+        "/api/resource/admin/list",
         {
           params,
         }
@@ -893,7 +893,7 @@ export const MyContextProvider = ({ children }) => {
       setResourceLoading(true);
 
       const { data } = await axios.put(
-        `/api/resource/details/${resourceId}`,
+        `/api/resource/admin/details/${resourceId}`,
         formData
       );
 
@@ -917,7 +917,7 @@ export const MyContextProvider = ({ children }) => {
       setResourceLoading(true);
 
       const { data } = await axios.delete(
-        `/api/resource/details/${resourceId}`
+        `/api/resource/admin/details/${resourceId}`
       );
 
       toast.success(data.message);
@@ -944,7 +944,7 @@ export const MyContextProvider = ({ children }) => {
       setResourceLoading(true);
 
       const { data } = await axios.patch(
-        `/api/resource/restore/${resourceId}`
+        `/api/resource/admin/restore/${resourceId}`
       );
 
       toast.success(data.message);
@@ -967,7 +967,7 @@ export const MyContextProvider = ({ children }) => {
       setResourceBookingLoading(true);
 
       const { data } = await axios.post(
-        "/api/resource-booking/create",
+        "/api/resource-booking/admin/create",
         formData
       );
 
@@ -990,7 +990,7 @@ export const MyContextProvider = ({ children }) => {
       setResourceBookingLoading(true);
 
       const { data } = await axios.get(
-        "/api/resource-booking/list",
+        "/api/resource-booking/admin/list",
         { params }
       );
 
@@ -1020,7 +1020,7 @@ export const MyContextProvider = ({ children }) => {
       setResourceBookingLoading(true);
 
       const { data } = await axios.put(
-        `/api/resource-booking/details/${bookingId}`,
+        `/api/resource-booking/admin/details/${bookingId}`,
         formData
       );
 
@@ -1043,7 +1043,7 @@ export const MyContextProvider = ({ children }) => {
       setResourceBookingLoading(true);
 
       const { data } = await axios.delete(
-        `/api/resource-booking/details/${bookingId}`
+        `/api/resource-booking/admin/details/${bookingId}`
       );
 
       toast.success(data.message);
@@ -1070,7 +1070,7 @@ export const MyContextProvider = ({ children }) => {
       setCredentialLoading(true);
 
       const { data } = await axios.post(
-        "/api/credential/create",
+        "/api/credential/admin/create",
         payload
       );
 
@@ -1096,7 +1096,7 @@ export const MyContextProvider = ({ children }) => {
       setCredentialLoading(true);
 
       const { data } = await axios.get(
-        "/api/credential/list",
+        "/api/credential/admin/list",
         { params }
       );
 
@@ -1123,7 +1123,7 @@ export const MyContextProvider = ({ children }) => {
       setCredentialLoading(true);
 
       const { data } = await axios.put(
-        `/api/credential/details/${id}`,
+        `/api/credential/admin/details/${id}`,
         payload
       );
 
@@ -1149,7 +1149,7 @@ export const MyContextProvider = ({ children }) => {
       setCredentialLoading(true);
 
       const { data } = await axios.delete(
-        `/api/credential/details/${id}`
+        `/api/credential/admin/details/${id}`
       );
 
       if (data.success) {

@@ -1,13 +1,20 @@
 import express from "express";
 import {
-    createCredentialAccess,
-    getCredentialAccesses,
-    getCredentialAccess,
-    updateCredentialAccess,
-    revokeCredentialAccess,
-    deleteCredentialAccess,
-    getMyCredentialAccesses,
+    adminCreateCredentialAccess,
+    adminGetCredentialAccesses,
+    adminGetCredentialAccessById,
+    adminUpdateCredentialAccess,
+    adminRevokeCredentialAccess,
+    adminDeleteCredentialAccess,
+    frontendCreateCredentialAccess,
+    frontendGetCredentialAccesses,
+    frontendGetCredentialAccessById,
+    frontendUpdateCredentialAccess,
+    frontendRevokeCredentialAccess,
+    frontendDeleteCredentialAccess,
+    frontendGetMyCredentialAccesses,
 } from "../controllers/credentialaccess.controller.js";
+import { authenticate, authorizeSuperAdmin } from "../middlewares/auth.js";
 import validate from "../middlewares/validate.js";
 import {
     createCredentialAccessValidation,
@@ -15,56 +22,24 @@ import {
     revokeCredentialAccessValidation,
     credentialAccessIdValidation,
 } from "../validations/credentialaccess.validation.js";
-import { authenticate } from "../middlewares/auth.js";
 
-const credentialAccessRouter = express.Router();
+const router = express.Router();
 
-credentialAccessRouter.post(
-    "/create",
-    authenticate,
-    validate(createCredentialAccessValidation),
-    createCredentialAccess
-);
+// Admin routes
+router.post("/admin/create", authenticate, authorizeSuperAdmin, validate(createCredentialAccessValidation), adminCreateCredentialAccess);
+router.get("/admin/list", authenticate, authorizeSuperAdmin, adminGetCredentialAccesses);
+router.get("/admin/details/:id", authenticate, authorizeSuperAdmin, validate(credentialAccessIdValidation), adminGetCredentialAccessById);
+router.put("/admin/update/:id", authenticate, authorizeSuperAdmin, validate(credentialAccessIdValidation), validate(updateCredentialAccessValidation), adminUpdateCredentialAccess);
+router.patch("/admin/revoke/:id", authenticate, authorizeSuperAdmin, validate(credentialAccessIdValidation), validate(revokeCredentialAccessValidation), adminRevokeCredentialAccess);
+router.delete("/admin/delete/:id", authenticate, authorizeSuperAdmin, validate(credentialAccessIdValidation), adminDeleteCredentialAccess);
 
-credentialAccessRouter.get(
-    "/list",
-    authenticate,
-    getCredentialAccesses
-);
+// Frontend routes
+router.post("/frontend/create", authenticate, validate(createCredentialAccessValidation), frontendCreateCredentialAccess);
+router.get("/frontend/list", authenticate, frontendGetCredentialAccesses);
+router.get("/frontend/details/:id", authenticate, validate(credentialAccessIdValidation), frontendGetCredentialAccessById);
+router.put("/frontend/update/:id", authenticate, validate(credentialAccessIdValidation), validate(updateCredentialAccessValidation), frontendUpdateCredentialAccess);
+router.patch("/frontend/revoke/:id", authenticate, validate(credentialAccessIdValidation), validate(revokeCredentialAccessValidation), frontendRevokeCredentialAccess);
+router.delete("/frontend/delete/:id", authenticate, validate(credentialAccessIdValidation), frontendDeleteCredentialAccess);
+router.get("/frontend/my-credentials", authenticate, frontendGetMyCredentialAccesses);
 
-credentialAccessRouter.get(
-    "/details/:id",
-    validate(credentialAccessIdValidation),
-    getCredentialAccess
-);
-
-credentialAccessRouter.put(
-    "/update/:id",
-    authenticate,
-    validate(credentialAccessIdValidation),
-    validate(updateCredentialAccessValidation),
-    updateCredentialAccess
-);
-
-credentialAccessRouter.patch(
-    "/revoke/:id",
-    authenticate,
-    validate(credentialAccessIdValidation),
-    validate(revokeCredentialAccessValidation),
-    revokeCredentialAccess
-);
-
-credentialAccessRouter.delete(
-    "/delete/:id",
-    authenticate,
-    validate(credentialAccessIdValidation),
-    deleteCredentialAccess
-);
-
-credentialAccessRouter.get(
-    "/my-credentials",
-    authenticate,
-    getMyCredentialAccesses
-);
-
-export default credentialAccessRouter;
+export default router;

@@ -7,7 +7,7 @@ import Loading from "@/components/Dashboard/Utils/Loading";
 import CreateResource from "./CreateResource";
 import EditResource from "./EditResource";
 import ConfirmModal from "@/components/Dashboard/Utils/ConfirmModal";
-import { Plus, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, ChevronLeft, ChevronRight, RefreshCcw } from "lucide-react";
 
 export default function ListResource() {
   const { resources, getResources, resourceLoading, deleteResource, totalResources } = useResourceStore();
@@ -23,6 +23,12 @@ export default function ListResource() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
+
+  const handleResetFilters = () => {
+    setSearch("");
+    setPage(1);
+    setLimit(10);
+  };
 
   // Debounce search
   useEffect(() => {
@@ -84,7 +90,7 @@ export default function ListResource() {
       <div className="px-4 sm:px-6 py-4 border-b border-white/5 bg-[#0c0f14] shrink-0">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Search */}
-          <div className="sm:col-span-2 lg:col-span-3">
+          <div className="sm:col-span-1 lg:col-span-2">
             <label className="block text-xs text-zinc-400 mb-1">
               Search
             </label>
@@ -112,6 +118,18 @@ export default function ListResource() {
               <option value={20} className="bg-[#12151c]">20</option>
               <option value={50} className="bg-[#12151c]">50</option>
             </select>
+          </div>
+
+          {/* Reset */}
+          <div className="flex items-end">
+            <button
+              onClick={handleResetFilters}
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white hover:bg-white/[0.08] transition cursor-pointer"
+              title="Reset Filters"
+            >
+              <RefreshCcw size={16} />
+              <span>Reset</span>
+            </button>
           </div>
         </div>
       </div>

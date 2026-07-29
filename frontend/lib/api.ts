@@ -49,8 +49,8 @@ const responseInterceptor = async (error: AxiosError) => {
     // Exclude auth routes to prevent infinite refresh loops
     const requestUrl = originalRequest.url || "";
     if (
-      requestUrl.includes("/api/user/login") ||
-      requestUrl.includes("/api/user/refresh")
+      requestUrl.includes("/api/user/frontend/login") ||
+      requestUrl.includes("/api/user/frontend/refresh")
     ) {
       return Promise.reject(error);
     }
@@ -70,7 +70,7 @@ const responseInterceptor = async (error: AxiosError) => {
     try {
       // Attempt to refresh token
       const response = await axios.post(
-        `${backendUrl}/api/user/refresh`,
+        `${backendUrl}/api/user/frontend/refresh`,
         {},
         { withCredentials: true }
       );

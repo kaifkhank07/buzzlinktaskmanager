@@ -1,49 +1,37 @@
 import express from "express";
 import {
-    createResourceBooking,
-    deleteResourceBooking,
-    getResourceBooking,
-    getResourceBookings,
-    updateResourceBooking,
+    adminCreateResourceBooking,
+    adminDeleteResourceBooking,
+    adminGetResourceBookingById,
+    adminGetResourceBookings,
+    adminUpdateResourceBooking,
+    frontendCreateResourceBooking,
+    frontendDeleteResourceBooking,
+    frontendGetResourceBookingById,
+    frontendGetResourceBookings,
+    frontendUpdateResourceBooking,
 } from "../controllers/resourcesbooking.controller.js";
-import { authenticate } from "../middlewares/auth.js";
+import { authenticate, authorizeSuperAdmin } from "../middlewares/auth.js";
 import validate from "../middlewares/validate.js";
 import {
     createResourceBookingSchema,
     updateResourceBookingSchema,
 } from "../validations/resourcebooking.validation.js";
 
-const resourcebookingRouter = express.Router();
+const router = express.Router();
 
-resourcebookingRouter.post(
-    "/create",
-    authenticate,
-    validate(createResourceBookingSchema),
-    createResourceBooking
-);
+// Admin routes
+router.post("/admin/create", authenticate, authorizeSuperAdmin, validate(createResourceBookingSchema), adminCreateResourceBooking);
+router.get("/admin/list", authenticate, authorizeSuperAdmin, adminGetResourceBookings);
+router.get("/admin/details/:id", authenticate, authorizeSuperAdmin, adminGetResourceBookingById);
+router.put("/admin/details/:id", authenticate, authorizeSuperAdmin, validate(updateResourceBookingSchema), adminUpdateResourceBooking);
+router.delete("/admin/details/:id", authenticate, authorizeSuperAdmin, adminDeleteResourceBooking);
 
-resourcebookingRouter.get(
-    "/list",
-    authenticate,
-    getResourceBookings
-);
+// Frontend routes
+router.post("/frontend/create", authenticate, validate(createResourceBookingSchema), frontendCreateResourceBooking);
+router.get("/frontend/list", authenticate, frontendGetResourceBookings);
+router.get("/frontend/details/:id", authenticate, frontendGetResourceBookingById);
+router.put("/frontend/details/:id", authenticate, validate(updateResourceBookingSchema), frontendUpdateResourceBooking);
+router.delete("/frontend/details/:id", authenticate, frontendDeleteResourceBooking);
 
-resourcebookingRouter.get(
-    "/details/:id",
-    getResourceBooking
-);
-
-resourcebookingRouter.put(
-    "/details/:id",
-    authenticate,
-    validate(updateResourceBookingSchema),
-    updateResourceBooking
-);
-
-resourcebookingRouter.delete(
-    "/details/:id",
-    authenticate,
-    deleteResourceBooking
-);
-
-export default resourcebookingRouter;
+export default router;

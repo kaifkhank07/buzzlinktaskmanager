@@ -35,6 +35,13 @@ export default function ListTask({ refreshKey }: ListTaskProps) {
   const [selectedUser, setSelectedUser] = useState("");
   const [selectedPriority, setSelectedPriority] = useState("");
 
+  const handleResetFilters = () => {
+    setSearch("");
+    setSelectedProject("");
+    setSelectedUser("");
+    setSelectedPriority("");
+  };
+
   useEffect(() => {
     if (projects.length === 0) getProjects();
     if (users.length === 0) getUsers();
@@ -83,7 +90,7 @@ export default function ListTask({ refreshKey }: ListTaskProps) {
     <div className="overflow-hidden bg-[#0c0f14] text-white flex flex-col">
       {/* FILTERS */}
       <div className="px-4 sm:px-6 py-4 border-b border-white/5 bg-[#0c0f14] shrink-0">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           {/* Search */}
           <div>
             <label className="block text-xs text-zinc-400 mb-1">
@@ -148,6 +155,18 @@ export default function ListTask({ refreshKey }: ListTaskProps) {
               <option value="high" className="bg-[#12151c]">High</option>
               <option value="urgent" className="bg-[#12151c]">Urgent</option>
             </select>
+          </div>
+
+          {/* Reset */}
+          <div className="flex items-end">
+            <button
+              onClick={handleResetFilters}
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white hover:bg-white/[0.08] transition cursor-pointer"
+              title="Reset Filters"
+            >
+              <RefreshCcw size={16} />
+              <span>Reset</span>
+            </button>
           </div>
         </div>
       </div>

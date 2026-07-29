@@ -1,8 +1,12 @@
 import Project from "../models/project.model.js";
 import Task from "../models/task.model.js";
 
+// ===========================
+// Super Admin APIs
+// ===========================
+
 // Create Project
-export const createProject = async (req, res) => {
+export const adminCreateProject = async (req, res) => {
     try {
         const {
             name,
@@ -24,7 +28,7 @@ export const createProject = async (req, res) => {
             endDate,
             client,
             customer,
-            createdBy: req.user._id,
+            createdBy: req.user.userId,
         });
 
         res.status(201).json({
@@ -41,7 +45,7 @@ export const createProject = async (req, res) => {
 };
 
 // Get Projects
-export const getProjects = async (req, res) => {
+export const adminGetProjects = async (req, res) => {
     try {
         const page = Number(req.query.page) || 1;
         const limit = Number(req.query.limit) || 10;
@@ -70,12 +74,10 @@ export const getProjects = async (req, res) => {
             filter.type = type;
         }
 
-        // Filter by customer
         if (customerId) {
             filter.customer = customerId;
         }
 
-        // Filter by deleted status
         if (isDeleted !== undefined) {
             filter.isDeleted = isDeleted === "true";
         }
@@ -87,8 +89,6 @@ export const getProjects = async (req, res) => {
             .sort({ createdAt: -1 })
             .skip(skip)
             .limit(limit);
-
-
 
         const totalProjects = await Project.countDocuments(filter);
 
@@ -106,7 +106,7 @@ export const getProjects = async (req, res) => {
 };
 
 // Get Single Project
-export const getProject = async (req, res) => {
+export const adminGetProjectById = async (req, res) => {
     try {
         const project = await Project.findById(req.params.id)
             .populate("customer", "name customerId")
@@ -133,7 +133,7 @@ export const getProject = async (req, res) => {
 };
 
 // Update Project
-export const updateProject = async (req, res) => {
+export const adminUpdateProject = async (req, res) => {
     try {
         const project = await Project.findByIdAndUpdate(
             req.params.id,
@@ -165,7 +165,7 @@ export const updateProject = async (req, res) => {
 };
 
 // Delete Project (Soft Delete)
-export const deleteProject = async (req, res) => {
+export const adminDeleteProject = async (req, res) => {
     try {
         const project = await Project.findById(req.params.id);
 
@@ -178,7 +178,7 @@ export const deleteProject = async (req, res) => {
 
         project.isDeleted = true;
         project.deletedAt = new Date();
-        project.deletedBy = req.user._id;
+        project.deletedBy = req.user.userId;
 
         await project.save();
 
@@ -195,7 +195,7 @@ export const deleteProject = async (req, res) => {
 };
 
 // Restore Project
-export const restoreProject = async (req, res) => {
+export const adminRestoreProject = async (req, res) => {
     try {
         const project = await Project.findById(req.params.id);
 
@@ -224,8 +224,244 @@ export const restoreProject = async (req, res) => {
     }
 };
 
-// Get my projects
-export const getMyProjects = async (req, res) => {
+
+// ===========================
+// Frontend APIs (Admin/Employee)
+// ===========================
+
+// Create Project (Frontend)
+export const frontendCreateProject = async (req, res) => {
+    try {
+        const {
+            name,
+            description,
+            type,
+            status,
+            startDate,
+            endDate,
+            client,
+        } = req.body;
+
+        // Force Tenant Isolation
+        const customer = req.user.customer;
+
+        const project = await Project.create({
+            name,
+            description,
+            type,
+            status,
+            startDate,
+            endDate,
+            client,
+            customer,
+            createdBy: req.user.userId,
+        });
+
+        res.status(201).json({
+            success: true,
+            message: "Project created successfully",
+            data: project,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Get Projects (Frontend)
+export const frontendGetProjects = async (req, res) => {
+    try {
+        const page = Number(req.query.page) || 1;
+        const limit = Number(req.query.limit) || 10;
+        const skip = (page - 1) * limit;
+
+        const search = req.query.search || "";
+        const status = req.query.status || "";
+        const type = req.query.type || "";
+        const isDeleted = req.query.isDeleted;
+
+        // Force Tenant Isolation
+        const customer = req.user.customer;
+
+        const filter = { customer };
+
+        if (search) {
+            filter.name = { $regex: search, $options: "i" };
+        }
+
+        if (status) {
+            filter.status = status;
+        }
+
+        if (type) {
+            filter.type = type;
+        }
+
+        if (isDeleted !== undefined) {
+            filter.isDeleted = isDeleted === "true";
+        }
+
+        const projects = await Project.find(filter)
+            .populate("customer", "name customerId")
+            .populate("client", "name clientId")
+            .populate("createdBy", "name")
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit);
+
+        const totalProjects = await Project.countDocuments(filter);
+
+        res.status(200).json({
+            success: true,
+            data: projects,
+            total: totalProjects,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Get Single Project (Frontend)
+export const frontendGetProjectById = async (req, res) => {
+    try {
+        const project = await Project.findOne({
+            _id: req.params.id,
+            customer: req.user.customer, // Tenant isolation
+        })
+            .populate("customer", "name customerId")
+            .populate("client")
+            .populate("createdBy", "name email");
+
+        if (!project) {
+            return res.status(404).json({
+                success: false,
+                message: "Project not found",
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            data: project,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Update Project (Frontend)
+export const frontendUpdateProject = async (req, res) => {
+    try {
+        const customer = req.user.customer;
+
+        // Enforce tenant scoping during update
+        const project = await Project.findOneAndUpdate(
+            { _id: req.params.id, customer },
+            {
+                ...req.body,
+                customer, // Override any customer changes
+            },
+            {
+                new: true,
+                runValidators: true,
+            }
+        );
+
+        if (!project) {
+            return res.status(404).json({
+                success: false,
+                message: "Project not found",
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "Project updated successfully",
+            data: project,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Delete Project (Frontend)
+export const frontendDeleteProject = async (req, res) => {
+    try {
+        const project = await Project.findOne({
+            _id: req.params.id,
+            customer: req.user.customer, // Tenant isolation
+        });
+
+        if (!project) {
+            return res.status(404).json({
+                success: false,
+                message: "Project not found",
+            });
+        }
+
+        project.isDeleted = true;
+        project.deletedAt = new Date();
+        project.deletedBy = req.user.userId;
+
+        await project.save();
+
+        res.status(200).json({
+            success: true,
+            message: "Project deleted successfully",
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Restore Project (Frontend)
+export const frontendRestoreProject = async (req, res) => {
+    try {
+        const project = await Project.findOne({
+            _id: req.params.id,
+            customer: req.user.customer, // Tenant isolation
+        });
+
+        if (!project) {
+            return res.status(404).json({
+                success: false,
+                message: "Project not found",
+            });
+        }
+
+        project.isDeleted = false;
+        project.deletedAt = null;
+        project.deletedBy = null;
+
+        await project.save();
+
+        res.status(200).json({
+            success: true,
+            message: "Project restored successfully",
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Get My Projects (Frontend)
+export const frontendGetMyProjects = async (req, res) => {
     try {
         const page = Number(req.query.page) || 1;
         const limit = Number(req.query.limit) || 10;
@@ -245,8 +481,10 @@ export const getMyProjects = async (req, res) => {
             isDeleted: false,
         });
 
+        // Force Tenant Isolation
         const filter = {
             _id: { $in: projectIds },
+            customer: req.user.customer, // Enforced
         };
 
         if (search) {

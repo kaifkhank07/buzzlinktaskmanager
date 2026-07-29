@@ -1,24 +1,30 @@
 import express from "express";
 import {
-    createUser,
-    getUsers,
-    getUserById,
-    updateUser,
-    deleteUser,
+    adminCreateUser,
+    adminGetUsers,
+    adminGetUserById,
+    adminUpdateUser,
+    adminDeleteUser,
+    adminRestoreUser,
+    adminDecryptUserPassword,
     login,
     refreshToken,
-    getProfile,
-    updateProfile,
     logout,
     logoutAllDevices,
-    restoreUser,
+    getProfile,
+    updateProfile,
     forgotPassword,
     verifyForgotPasswordOtp,
     resetPassword,
-    decryptUserPassword,
+    frontendCreateUser,
+    frontendGetUsers,
+    frontendGetUserById,
+    frontendUpdateUser,
+    frontendDeleteUser,
+    frontendRestoreUser,
 } from "../controllers/user.controller.js";
-import { authenticate, authorizeSuperAdmin } from "../middlewares/auth.js";
 import validate from "../middlewares/validate.js";
+import { authenticate } from "../middlewares/auth.js";
 import {
     createUserSchema,
     updateUserSchema,
@@ -28,31 +34,46 @@ import {
     resetPasswordSchema,
 } from "../validations/user.validation.js";
 
-const userRouter = express.Router();
+const router = express.Router();
 
-userRouter.post("/login", validate(loginSchema), login);
-userRouter.post("/refresh", refreshToken);
-userRouter.post("/logout", logout);
-userRouter.post("/logout-all", authenticate, logoutAllDevices);
-userRouter.get("/profile", authenticate, getProfile);
-userRouter.put("/profile", authenticate, updateProfile);
+// --- Admin Auth and User Management Routes ---
+router.post("/admin/login", validate(loginSchema), login);
+router.post("/admin/refresh", refreshToken);
+router.post("/admin/logout", logout);
+router.post("/admin/logout-all", authenticate, logoutAllDevices);
+router.get("/admin/profile", authenticate, getProfile);
+router.put("/admin/profile", authenticate, updateProfile);
 
-userRouter.post("/forgot-password", validate(forgotPasswordSchema), forgotPassword);
-userRouter.post("/verify-forgot-password-otp", validate(verifyForgotPasswordOtpSchema), verifyForgotPasswordOtp);
-userRouter.post("/reset-password", validate(resetPasswordSchema), resetPassword);
+router.post("/admin/forgot-password", validate(forgotPasswordSchema), forgotPassword);
+router.post("/admin/verify-forgot-password-otp", validate(verifyForgotPasswordOtpSchema), verifyForgotPasswordOtp);
+router.post("/admin/reset-password", validate(resetPasswordSchema), resetPassword);
 
-userRouter.get("/decrypt-password/:userId", authenticate, authorizeSuperAdmin, decryptUserPassword);
+router.get("/admin/decrypt-password/:userId", authenticate, adminDecryptUserPassword);
+router.post("/admin/create", authenticate, validate(createUserSchema), adminCreateUser);
+router.get("/admin/list", authenticate, adminGetUsers);
+router.get("/admin/details/:userId", authenticate, adminGetUserById);
+router.put("/admin/details/:userId", authenticate, validate(updateUserSchema), adminUpdateUser);
+router.delete("/admin/details/:userId", authenticate, adminDeleteUser);
+router.patch("/admin/restore/:userId", authenticate, adminRestoreUser);
 
-userRouter.post("/create", authenticate, validate(createUserSchema), createUser);
 
-userRouter.get("/list", authenticate, getUsers);
+// --- Frontend Auth and User Management Routes ---
+router.post("/frontend/login", validate(loginSchema), login);
+router.post("/frontend/refresh", refreshToken);
+router.post("/frontend/logout", logout);
+router.post("/frontend/logout-all", authenticate, logoutAllDevices);
+router.get("/frontend/profile", authenticate, getProfile);
+router.put("/frontend/profile", authenticate, updateProfile);
 
-userRouter.get("/details/:userId", authenticate, getUserById);
+router.post("/frontend/forgot-password", validate(forgotPasswordSchema), forgotPassword);
+router.post("/frontend/verify-forgot-password-otp", validate(verifyForgotPasswordOtpSchema), verifyForgotPasswordOtp);
+router.post("/frontend/reset-password", validate(resetPasswordSchema), resetPassword);
 
-userRouter.put("/details/:userId", authenticate, validate(updateUserSchema), updateUser);
+router.post("/frontend/create", authenticate, validate(createUserSchema), frontendCreateUser);
+router.get("/frontend/list", authenticate, frontendGetUsers);
+router.get("/frontend/details/:userId", authenticate, frontendGetUserById);
+router.put("/frontend/details/:userId", authenticate, validate(updateUserSchema), frontendUpdateUser);
+router.delete("/frontend/details/:userId", authenticate, frontendDeleteUser);
+router.patch("/frontend/restore/:userId", authenticate, frontendRestoreUser);
 
-userRouter.delete("/details/:userId", authenticate, deleteUser);
-
-userRouter.patch("/restore/:userId", authenticate, restoreUser);
-
-export default userRouter;
+export default router;

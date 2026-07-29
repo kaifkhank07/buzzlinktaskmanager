@@ -1,31 +1,41 @@
 import express from "express";
 import {
-    createClient,
-    getClients,
-    getClientById,
-    updateClient,
-    deleteClient,
-    restoreClient,
+    adminCreateClient,
+    adminGetClients,
+    adminGetClientById,
+    adminUpdateClient,
+    adminDeleteClient,
+    adminRestoreClient,
+    frontendCreateClient,
+    frontendGetClients,
+    frontendGetClientById,
+    frontendUpdateClient,
+    frontendDeleteClient,
+    frontendRestoreClient,
 } from "../controllers/client.controller.js";
+import { authenticate, authorizeSuperAdmin } from "../middlewares/auth.js";
 import validate from "../middlewares/validate.js";
 import {
     createClientSchema,
     updateClientSchema,
 } from "../validations/client.validation.js";
-import { authenticate } from "../middlewares/auth.js";
 
-const clientRouter = express.Router();
+const router = express.Router();
 
-clientRouter.post("/create", authenticate, validate(createClientSchema), createClient);
+// Admin routes
+router.post("/admin/create", authenticate, authorizeSuperAdmin, validate(createClientSchema), adminCreateClient);
+router.get("/admin/list", authenticate, authorizeSuperAdmin, adminGetClients);
+router.get("/admin/details/:clientId", authenticate, authorizeSuperAdmin, adminGetClientById);
+router.put("/admin/details/:clientId", authenticate, authorizeSuperAdmin, validate(updateClientSchema), adminUpdateClient);
+router.delete("/admin/details/:clientId", authenticate, authorizeSuperAdmin, adminDeleteClient);
+router.patch("/admin/restore/:clientId", authenticate, authorizeSuperAdmin, adminRestoreClient);
 
-clientRouter.get("/list", authenticate, getClients);
+// Frontend routes
+router.post("/frontend/create", authenticate, validate(createClientSchema), frontendCreateClient);
+router.get("/frontend/list", authenticate, frontendGetClients);
+router.get("/frontend/details/:clientId", authenticate, frontendGetClientById);
+router.put("/frontend/details/:clientId", authenticate, validate(updateClientSchema), frontendUpdateClient);
+router.delete("/frontend/details/:clientId", authenticate, frontendDeleteClient);
+router.patch("/frontend/restore/:clientId", authenticate, frontendRestoreClient);
 
-clientRouter.get("/details/:clientId", authenticate, getClientById);
-
-clientRouter.put("/details/:clientId", authenticate, validate(updateClientSchema), updateClient);
-
-clientRouter.delete("/details/:clientId", authenticate, deleteClient);
-
-clientRouter.patch("/restore/:clientId", authenticate, restoreClient);
-
-export default clientRouter;
+export default router;

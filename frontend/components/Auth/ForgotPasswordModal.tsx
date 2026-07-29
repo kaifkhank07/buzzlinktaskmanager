@@ -52,7 +52,7 @@ export default function ForgotPasswordModal({ isOpen, onClose }: ForgotPasswordM
 
     try {
       const response = await axios.post(
-        `${backendUrl}/api/user/forgot-password`,
+        `${backendUrl}/api/user/frontend/forgot-password`,
         { email }
       );
 
@@ -83,7 +83,7 @@ export default function ForgotPasswordModal({ isOpen, onClose }: ForgotPasswordM
 
     try {
       const response = await axios.post(
-        `${backendUrl}/api/user/verify-forgot-password-otp`,
+        `${backendUrl}/api/user/frontend/verify-forgot-password-otp`,
         { email, otp }
       );
 
@@ -120,7 +120,7 @@ export default function ForgotPasswordModal({ isOpen, onClose }: ForgotPasswordM
 
     try {
       const response = await axios.post(
-        `${backendUrl}/api/user/reset-password`,
+        `${backendUrl}/api/user/frontend/reset-password`,
         { password },
         {
           headers: {

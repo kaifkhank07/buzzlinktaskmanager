@@ -44,13 +44,13 @@ export default function ManageUserPermission({
 
             const [permissionRes, userRes] = await Promise.all([
                 axios.get(
-                    `${backendUrl}/api/permission/group-by-module`,
+                    `${backendUrl}/api/permission/frontend/group-by-module`,
                     {
                         withCredentials: true,
                     }
                 ),
                 axios.get(
-                    `${backendUrl}/api/permission/${userId}`,
+                    `${backendUrl}/api/permission/frontend/${userId}`,
                     {
                         withCredentials: true,
                     }
@@ -107,7 +107,7 @@ export default function ManageUserPermission({
             setSaving(true);
 
             const { data } = await axios.put(
-                `${backendUrl}/api/permission/${userId}`,
+                `${backendUrl}/api/permission/frontend/${userId}`,
                 {
                     permissions: selectedPermissions,
                 },

@@ -1,57 +1,41 @@
 import express from "express";
 import {
-    createResource,
-    getResources,
-    getResource,
-    updateResource,
-    deleteResource,
-    restoreResource,
+    adminCreateResource,
+    adminGetResources,
+    adminGetResourceById,
+    adminUpdateResource,
+    adminDeleteResource,
+    adminRestoreResource,
+    frontendCreateResource,
+    frontendGetResources,
+    frontendGetResourceById,
+    frontendUpdateResource,
+    frontendDeleteResource,
+    frontendRestoreResource,
 } from "../controllers/resources.controller.js";
-import { authenticate } from "../middlewares/auth.js";
+import { authenticate, authorizeSuperAdmin } from "../middlewares/auth.js";
 import validate from "../middlewares/validate.js";
 import {
     createResourceSchema,
     updateResourceSchema,
 } from "../validations/resources.validation.js";
 
-const resourcesRouter = express.Router();
+const router = express.Router();
 
-resourcesRouter.post(
-    "/create",
-    authenticate,
-    validate(createResourceSchema),
-    createResource
-);
+// Admin routes
+router.post("/admin/create", authenticate, authorizeSuperAdmin, validate(createResourceSchema), adminCreateResource);
+router.get("/admin/list", authenticate, authorizeSuperAdmin, adminGetResources);
+router.get("/admin/details/:id", authenticate, authorizeSuperAdmin, adminGetResourceById);
+router.put("/admin/details/:id", authenticate, authorizeSuperAdmin, validate(updateResourceSchema), adminUpdateResource);
+router.delete("/admin/details/:id", authenticate, authorizeSuperAdmin, adminDeleteResource);
+router.patch("/admin/restore/:id", authenticate, authorizeSuperAdmin, adminRestoreResource);
 
-resourcesRouter.get(
-    "/list",
-    authenticate,
-    getResources
-);
+// Frontend routes
+router.post("/frontend/create", authenticate, validate(createResourceSchema), frontendCreateResource);
+router.get("/frontend/list", authenticate, frontendGetResources);
+router.get("/frontend/details/:id", authenticate, frontendGetResourceById);
+router.put("/frontend/details/:id", authenticate, validate(updateResourceSchema), frontendUpdateResource);
+router.delete("/frontend/details/:id", authenticate, frontendDeleteResource);
+router.patch("/frontend/restore/:id", authenticate, frontendRestoreResource);
 
-resourcesRouter.get(
-    "/details/:id",
-    authenticate,
-    getResource
-);
-
-resourcesRouter.put(
-    "/details/:id",
-    authenticate,
-    validate(updateResourceSchema),
-    updateResource
-);
-
-resourcesRouter.delete(
-    "/details/:id",
-    authenticate,
-    deleteResource
-);
-
-resourcesRouter.patch(
-    "/restore/:id",
-    authenticate,
-    restoreResource
-);
-
-export default resourcesRouter;
+export default router;

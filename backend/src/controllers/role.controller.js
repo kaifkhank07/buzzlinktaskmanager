@@ -1,7 +1,11 @@
 import Role from "../models/role.model.js";
 
+// ===========================
+// Super Admin APIs
+// ===========================
+
 // Create Role
-export const createRole = async (req, res) => {
+export const adminCreateRole = async (req, res) => {
   try {
     const { name, description, isActive } = req.body;
 
@@ -37,7 +41,7 @@ export const createRole = async (req, res) => {
 };
 
 // Get All Roles
-export const getRoles = async (req, res) => {
+export const adminGetRoles = async (req, res) => {
   try {
     const page = Number(req.query.page) || 1;
     const limit = Number(req.query.limit) || 10;
@@ -76,7 +80,7 @@ export const getRoles = async (req, res) => {
 };
 
 // Get Single Role
-export const getRoleById = async (req, res) => {
+export const adminGetRoleById = async (req, res) => {
   try {
     const role = await Role.findOne({
       _id: req.params.roleId,
@@ -103,7 +107,7 @@ export const getRoleById = async (req, res) => {
 };
 
 // Update Role
-export const updateRole = async (req, res) => {
+export const adminUpdateRole = async (req, res) => {
   try {
     const role = await Role.findOne({
       _id: req.params.roleId,
@@ -152,7 +156,7 @@ export const updateRole = async (req, res) => {
 };
 
 // Soft Delete Role
-export const deleteRole = async (req, res) => {
+export const adminDeleteRole = async (req, res) => {
   try {
     const role = await Role.findOne({
       _id: req.params.roleId,
@@ -175,6 +179,37 @@ export const deleteRole = async (req, res) => {
     res.status(200).json({
       success: true,
       message: "Role deleted successfully",
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+
+// ===========================
+// Frontend APIs
+// ===========================
+
+// Get Active Roles
+export const frontendGetRoles = async (req, res) => {
+  try {
+    const search = req.query.search || "";
+
+    const roles = await Role.find({
+      isActive: true,
+      isDeleted: false,
+      name: {
+        $regex: search,
+        $options: "i",
+      },
+    }).sort({ name: 1 });
+
+    res.status(200).json({
+      success: true,
+      data: roles,
     });
   } catch (error) {
     res.status(500).json({

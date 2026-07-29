@@ -1,28 +1,29 @@
 import express from "express";
 import {
-  createRole,
-  getRoles,
-  getRoleById,
-  updateRole,
-  deleteRole,
+  adminCreateRole,
+  adminGetRoles,
+  adminGetRoleById,
+  adminUpdateRole,
+  adminDeleteRole,
+  frontendGetRoles,
 } from "../controllers/role.controller.js";
+import { authenticate, authorizeSuperAdmin } from "../middlewares/auth.js";
 import validate from "../middlewares/validate.js";
 import {
   createRoleSchema,
   updateRoleSchema,
 } from "../validations/role.validation.js";
-import { authenticate } from "../middlewares/auth.js";
 
-const roleRouter = express.Router();
+const router = express.Router();
 
-roleRouter.post("/create", authenticate, validate(createRoleSchema), createRole);
+// Admin routes
+router.post("/admin/create", authenticate, authorizeSuperAdmin, validate(createRoleSchema), adminCreateRole);
+router.get("/admin/list", authenticate, authorizeSuperAdmin, adminGetRoles);
+router.get("/admin/details/:roleId", authenticate, authorizeSuperAdmin, adminGetRoleById);
+router.put("/admin/details/:roleId", authenticate, authorizeSuperAdmin, validate(updateRoleSchema), adminUpdateRole);
+router.delete("/admin/details/:roleId", authenticate, authorizeSuperAdmin, adminDeleteRole);
 
-roleRouter.get("/list", authenticate, getRoles);
+// Frontend routes
+router.get("/frontend/list", authenticate, frontendGetRoles);
 
-roleRouter.get("/details/:roleId", authenticate, getRoleById);
-
-roleRouter.put("/details/:roleId", authenticate, validate(updateRoleSchema), updateRole);
-
-roleRouter.delete("/details/:roleId", authenticate, deleteRole);
-
-export default roleRouter;
+export default router;

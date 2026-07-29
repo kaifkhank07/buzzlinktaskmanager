@@ -1,17 +1,31 @@
 import express from "express";
 import {
-    connectGoogle,
-    disconnectGoogle,
-    getConnectionStatus,
-    googleCallback
+    adminConnectGoogle,
+    adminDisconnectGoogle,
+    adminGetConnectionStatus,
+    adminGoogleCallback,
+    frontendConnectGoogle,
+    frontendDisconnectGoogle,
+    frontendGetConnectionStatus,
+    frontendGoogleCallback,
 } from "../controllers/google.controller.js";
 import { authenticate } from "../middlewares/auth.js";
 
-const googleRouter = express.Router();
+const router = express.Router();
 
-googleRouter.get("/connect", authenticate, connectGoogle);
-googleRouter.get("/callback", googleCallback);
-googleRouter.get("/status", authenticate, getConnectionStatus);
-googleRouter.delete("/disconnect", authenticate, disconnectGoogle);
+// Admin routes
+router.get("/admin/connect", authenticate, adminConnectGoogle);
+router.get("/admin/callback", adminGoogleCallback);
+router.get("/admin/status", authenticate, adminGetConnectionStatus);
+router.delete("/admin/disconnect", authenticate, adminDisconnectGoogle);
 
-export default googleRouter;
+// Frontend routes
+router.get("/frontend/connect", authenticate, frontendConnectGoogle);
+router.get("/frontend/callback", frontendGoogleCallback);
+router.get("/frontend/status", authenticate, frontendGetConnectionStatus);
+router.delete("/frontend/disconnect", authenticate, frontendDisconnectGoogle);
+
+// General callback route matching GOOGLE_REDIRECT_URI
+router.get("/callback", adminGoogleCallback);
+
+export default router;

@@ -98,7 +98,7 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
       }
 
       const { data } = await axios.post(
-        `${get().backendUrl}/api/project/create`,
+        `${get().backendUrl}/api/project/frontend/create`,
         payload,
         {
           withCredentials: true,
@@ -126,7 +126,7 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
       const myCustomerId = useAuthStore.getState().myCustomerId;
 
       const { data } = await axios.get(
-        `${get().backendUrl}/api/project/list`,
+        `${get().backendUrl}/api/project/frontend/list`,
         {
           params: {
             ...params,
@@ -161,7 +161,7 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
       get().setProjectLoading(true);
 
       const { data } = await axios.put(
-        `${get().backendUrl}/api/project/details/${projectId}`,
+        `${get().backendUrl}/api/project/frontend/details/${projectId}`,
         formData,
         {
           withCredentials: true,
@@ -194,7 +194,7 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
       get().setProjectLoading(true);
 
       const { data } = await axios.delete(
-        `${get().backendUrl}/api/project/details/${projectId}`,
+        `${get().backendUrl}/api/project/frontend/details/${projectId}`,
         {
           withCredentials: true,
         }
@@ -224,7 +224,7 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
       get().setProjectLoading(true);
 
       const { data } = await axios.get(
-        `${get().backendUrl}/api/project/my-projects`,
+        `${get().backendUrl}/api/project/frontend/my-projects`,
         {
           params: {
             ...params,

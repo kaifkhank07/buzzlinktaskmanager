@@ -1,46 +1,44 @@
 import express from "express";
 import {
-    createCredential,
-    getCredentials,
-    getCredential,
-    updateCredential,
-    deleteCredential,
-    createMultipleCredentials,
-    decryptCredentialPassword,
+    adminCreateCredential,
+    adminGetCredentials,
+    adminGetCredentialById,
+    adminUpdateCredential,
+    adminDeleteCredential,
+    adminCreateMultipleCredentials,
+    adminDecryptCredentialPassword,
+    frontendCreateCredential,
+    frontendGetCredentials,
+    frontendGetCredentialById,
+    frontendUpdateCredential,
+    frontendDeleteCredential,
+    frontendCreateMultipleCredentials,
 } from "../controllers/credential.controller.js";
 import { authenticate, authorizeSuperAdmin } from "../middlewares/auth.js";
 import validate from "../middlewares/validate.js";
-import { createCredentialSchema, createMultipleCredentialSchema, updateCredentialSchema } from "../validations/credential.validation.js";
+import {
+    createCredentialSchema,
+    createMultipleCredentialSchema,
+    updateCredentialSchema,
+} from "../validations/credential.validation.js";
 
-const credentialRouter = express.Router();
+const router = express.Router();
 
-credentialRouter.post(
-    "/create",
-    authenticate,
-    validate(createCredentialSchema),
-    createCredential
-);
+// Admin routes
+router.post("/admin/create", authenticate, authorizeSuperAdmin, validate(createCredentialSchema), adminCreateCredential);
+router.post("/admin/bulk-create", authenticate, authorizeSuperAdmin, validate(createMultipleCredentialSchema), adminCreateMultipleCredentials);
+router.get("/admin/list", authenticate, authorizeSuperAdmin, adminGetCredentials);
+router.get("/admin/details/:id", authenticate, authorizeSuperAdmin, adminGetCredentialById);
+router.get("/admin/decrypt-password/:id", authenticate, authorizeSuperAdmin, adminDecryptCredentialPassword);
+router.put("/admin/details/:id", authenticate, authorizeSuperAdmin, validate(updateCredentialSchema), adminUpdateCredential);
+router.delete("/admin/details/:id", authenticate, authorizeSuperAdmin, adminDeleteCredential);
 
-credentialRouter.post(
-    "/bulk-create",
-    authenticate,
-    validate(createMultipleCredentialSchema),
-    createMultipleCredentials
-);
+// Frontend routes
+router.post("/frontend/create", authenticate, validate(createCredentialSchema), frontendCreateCredential);
+router.post("/frontend/bulk-create", authenticate, validate(createMultipleCredentialSchema), frontendCreateMultipleCredentials);
+router.get("/frontend/list", authenticate, frontendGetCredentials);
+router.get("/frontend/details/:id", authenticate, frontendGetCredentialById);
+router.put("/frontend/details/:id", authenticate, validate(updateCredentialSchema), frontendUpdateCredential);
+router.delete("/frontend/details/:id", authenticate, frontendDeleteCredential);
 
-credentialRouter.get("/list", authenticate, getCredentials);
-
-credentialRouter.get("/details/:id", getCredential);
-
-credentialRouter.get("/decrypt-password/:id", authenticate, authorizeSuperAdmin, decryptCredentialPassword);
-
-credentialRouter.put(
-    "/details/:id",
-    authenticate,
-    validate(updateCredentialSchema),
-    updateCredential
-);
-
-credentialRouter.delete("/details/:id", authenticate, deleteCredential);
-
-export default credentialRouter;
+export default router;

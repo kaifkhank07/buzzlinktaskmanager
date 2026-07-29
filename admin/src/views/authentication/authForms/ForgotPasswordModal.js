@@ -53,7 +53,7 @@ export default function ForgotPasswordModal({ open, onClose }) {
     setErrorMsg('');
 
     try {
-      const response = await axios.post('/api/user/forgot-password', { email: email.trim() });
+      const response = await axios.post('/api/user/admin/forgot-password', { email: email.trim() });
       if (response.data.success) {
         toast.success(response.data.message || 'OTP sent successfully!');
         setStep(2);
@@ -80,7 +80,7 @@ export default function ForgotPasswordModal({ open, onClose }) {
     setLoading(true);
 
     try {
-      const response = await axios.post('/api/user/verify-forgot-password-otp', {
+      const response = await axios.post('/api/user/admin/verify-forgot-password-otp', {
         email: email.trim(),
         otp,
       });
@@ -118,7 +118,7 @@ export default function ForgotPasswordModal({ open, onClose }) {
 
     try {
       const response = await axios.post(
-        '/api/user/reset-password',
+        '/api/user/admin/reset-password',
         { password },
         {
           headers: {

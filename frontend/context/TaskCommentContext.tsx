@@ -47,7 +47,7 @@ export const useTaskCommentStore = create<TaskCommentStore>((set, get) => ({
       get().setCommentLoading(true);
 
       const { data } = await axios.get(
-        `${get().backendUrl}/api/task-comment/list/${taskId}`,
+        `${get().backendUrl}/api/task-comment/frontend/list/${taskId}`,
         { withCredentials: true }
       );
 
@@ -69,7 +69,7 @@ export const useTaskCommentStore = create<TaskCommentStore>((set, get) => ({
       get().setCommentLoading(true);
 
       const { data } = await axios.post(
-        `${get().backendUrl}/api/task-comment/create/${taskId}`,
+        `${get().backendUrl}/api/task-comment/frontend/create/${taskId}`,
         { text },
         { withCredentials: true }
       );
@@ -95,7 +95,7 @@ export const useTaskCommentStore = create<TaskCommentStore>((set, get) => ({
       get().setCommentLoading(true);
 
       const { data } = await axios.put(
-        `${get().backendUrl}/api/task-comment/details/${commentId}`,
+        `${get().backendUrl}/api/task-comment/frontend/details/${commentId}`,
         { text },
         { withCredentials: true }
       );
@@ -115,7 +115,7 @@ export const useTaskCommentStore = create<TaskCommentStore>((set, get) => ({
       get().setCommentLoading(true);
 
       const { data } = await axios.delete(
-        `${get().backendUrl}/api/task-comment/details/${commentId}`,
+        `${get().backendUrl}/api/task-comment/frontend/details/${commentId}`,
         { withCredentials: true }
       );
 

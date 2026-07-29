@@ -73,7 +73,7 @@ const ListPermission = () => {
       if (module) {
         params.module = module;
       }
-      const { data } = await axios.get('/api/permission/list', { params });
+      const { data } = await axios.get('/api/permission/admin/list', { params });
       if (data.success) {
         setPermissions(data.data || []);
         setTotalPermissions(data.total || 0);
@@ -97,7 +97,7 @@ const ListPermission = () => {
   const handleCreate = async () => {
     try {
       setLoading(true);
-      const { data } = await axios.post('/api/permission/create', formData);
+      const { data } = await axios.post('/api/permission/admin/create', formData);
       if (data.success) {
         toast.success(data.message || 'Permission created successfully');
         setOpenCreate(false);
@@ -118,7 +118,7 @@ const ListPermission = () => {
   const handleEdit = async () => {
     try {
       setLoading(true);
-      const { data } = await axios.put(`/api/permission/details/${editData._id}`, {
+      const { data } = await axios.put(`/api/permission/admin/details/${editData._id}`, {
         name: editData.name,
         code: editData.code,
         module: editData.module,
@@ -138,7 +138,7 @@ const ListPermission = () => {
   const handleDelete = async () => {
     try {
       setLoading(true);
-      const { data } = await axios.delete(`/api/permission/details/${deleteId}`);
+      const { data } = await axios.delete(`/api/permission/admin/details/${deleteId}`);
       if (data.success) {
         toast.success(data.message || 'Permission deleted successfully');
         setOpenDelete(false);

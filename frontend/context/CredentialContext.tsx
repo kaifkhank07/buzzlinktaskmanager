@@ -76,7 +76,7 @@ export const useCredentialStore = create<CredentialStore>((set, get) => ({
     try {
       get().setCredentialLoading(true);
       const { data } = await axios.post(
-        `${get().backendUrl}/api/credential/create`,
+        `${get().backendUrl}/api/credential/frontend/create`,
         formData,
         { withCredentials: true }
       );
@@ -97,7 +97,7 @@ export const useCredentialStore = create<CredentialStore>((set, get) => ({
       get().setCredentialLoading(true);
 
       const { data } = await axios.post(
-        `${get().backendUrl}/api/credential/bulk-create`,
+        `${get().backendUrl}/api/credential/frontend/bulk-create`,
         formData,
         {
           withCredentials: true,
@@ -127,7 +127,7 @@ export const useCredentialStore = create<CredentialStore>((set, get) => ({
     try {
       get().setCredentialLoading(true);
       const { data } = await axios.get(
-        `${get().backendUrl}/api/credential/list`,
+        `${get().backendUrl}/api/credential/frontend/list`,
         {
           params,
           withCredentials: true,
@@ -152,7 +152,7 @@ export const useCredentialStore = create<CredentialStore>((set, get) => ({
     try {
       get().setCredentialLoading(true);
       const { data } = await axios.get(
-        `${get().backendUrl}/api/credential/details/${credentialId}`,
+        `${get().backendUrl}/api/credential/frontend/details/${credentialId}`,
         { withCredentials: true }
       );
       if (data.success) {
@@ -171,7 +171,7 @@ export const useCredentialStore = create<CredentialStore>((set, get) => ({
     try {
       get().setCredentialLoading(true);
       const { data } = await axios.put(
-        `${get().backendUrl}/api/credential/details/${credentialId}`,
+        `${get().backendUrl}/api/credential/frontend/details/${credentialId}`,
         formData,
         { withCredentials: true }
       );
@@ -191,7 +191,7 @@ export const useCredentialStore = create<CredentialStore>((set, get) => ({
     try {
       get().setCredentialLoading(true);
       const { data } = await axios.delete(
-        `${get().backendUrl}/api/credential/details/${credentialId}`,
+        `${get().backendUrl}/api/credential/frontend/details/${credentialId}`,
         { withCredentials: true }
       );
       if (data.success) {
