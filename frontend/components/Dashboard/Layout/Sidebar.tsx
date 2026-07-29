@@ -363,7 +363,7 @@ export default function Sidebar({ open, setOpen }: SidebarProps) {
           <Link href="/" className="flex items-center mx-auto">
             {/* <Image
               src={assets.logo}
-              alt="Apna Logo"
+              alt="Buzzlink Logo"
               width={180}
               height={36}
               priority

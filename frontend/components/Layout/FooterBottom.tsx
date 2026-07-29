@@ -10,7 +10,7 @@ export default function FooterBottom() {
             <div className="relative mx-auto flex max-w-6xl flex-col items-center justify-between gap-8 border-t border-white/5 py-8 text-center lg:flex-row lg:text-left">
                 {/* LEFT */}
                 <div className="flex flex-col items-center gap-4 text-sm text-gray-500 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-6 lg:items-center lg:justify-start">
-                    <p>Copyright © 2026 Apna Packers & Movers. All rights reserved.</p>
+                    <p>Copyright © 2026 Buzzlink Task Manager. All rights reserved.</p>
 
                     <Link
                         href="/terms-and-conditions"

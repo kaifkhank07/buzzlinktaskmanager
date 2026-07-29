@@ -43,9 +43,9 @@ const esBuildNeutral = localFont({
 export const metadata: Metadata = {
   title: {
     template: "%s | Buzzlink Task Manager",
-    default: "Buzzlink Task Manager - Reliable Task Management Services",
+    default: "Buzzlink Task Manager - Secure & Efficient Workspace Collaboration",
   },
-  description: "Professional task management services across India. Safe, secure, and hassle-free task management for households and offices.",
+  description: "Buzzlink Task Manager - Streamline your projects, assign tasks, track progress, and collaborate seamlessly with your team. Secure, efficient, and modern workspace management.",
 
   icons: {
     icon: "/assets/Images/favicon.jfif",

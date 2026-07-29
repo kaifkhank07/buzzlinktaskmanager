@@ -6,7 +6,7 @@ import DashboardLayout from "@/components/Dashboard/Layout/DashboardLayout";
 export const metadata: Metadata = {
   title: "Dashboard",
   description:
-    "Manage your bookings, view your assigned jobs, track surveys, and review moving quotations seamlessly.",
+    "Manage your projects, view your assigned tasks, track progress, and review credentials seamlessly.",
 };
 
 export default async function DashboardRootLayout({

@@ -19,6 +19,7 @@ import permissionRouter from "./routes/permission.routes.js";
 import googleRouter from "./routes/google.routes.js";
 // import { startGoogleTasksSyncCron } from "./jobs/syncGoogleTasks.js";
 import cronRouter from "./routes/cron.routes.js";
+import dashboardRouter from "./routes/dashboard.routes.js";
 
 // App Config
 const app = express();
@@ -82,6 +83,7 @@ app.use("/api/credential-access", credentialAccessRouter);
 app.use("/api/permission", permissionRouter);
 app.use("/api/google", googleRouter);
 app.use("/api/cron", cronRouter);
+app.use("/api/dashboard", dashboardRouter);
 
 
 // 404
