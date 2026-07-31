@@ -101,10 +101,10 @@ export default function ListPermission() {
       </div>
 
       {/* Filters */}
-      <div className="px-6 py-4 border-b border-white/5">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+      <div className="px-6 py-4 border-b border-white/5 bg-[#0c0f14]">
+        <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
           {/* Search */}
-          <div>
+          <div className="col-span-2 sm:col-span-1">
             <label className="block text-xs text-zinc-400 mb-1">
               Search
             </label>
@@ -116,7 +116,7 @@ export default function ListPermission() {
               onChange={(e) =>
                 handleFilterChange(setSearch, e.target.value)
               }
-              className="w-full px-4 py-2 rounded-xl border border-white/10 bg-white/[0.03]"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition placeholder:text-white/30 focus:border-white/20 h-11 sm:h-10"
             />
           </div>
 
@@ -131,7 +131,7 @@ export default function ListPermission() {
               onChange={(e) =>
                 handleFilterChange(setModule, e.target.value)
               }
-              className="w-full px-4 py-2 rounded-xl border border-white/10 bg-white/[0.03]"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
             >
               <option value="" className="bg-[#12151c]">
                 All
@@ -178,7 +178,7 @@ export default function ListPermission() {
               onChange={(e) =>
                 handleFilterChange(setSortBy, e.target.value)
               }
-              className="w-full px-4 py-2 rounded-xl border border-white/10 bg-white/[0.03]"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
             >
               <option value="module" className="bg-[#12151c]">
                 Module
@@ -205,7 +205,7 @@ export default function ListPermission() {
               onChange={(e) =>
                 handleFilterChange(setOrder, e.target.value)
               }
-              className="w-full px-4 py-2 rounded-xl border border-white/10 bg-white/[0.03]"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
             >
               <option value="asc" className="bg-[#12151c]">
                 Ascending
@@ -231,7 +231,7 @@ export default function ListPermission() {
                   Number(e.target.value)
                 )
               }
-              className="w-full px-4 py-2 rounded-xl border border-white/10 bg-white/[0.03]"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
             >
               <option value={5} className="bg-[#12151c]">
                 5
@@ -255,7 +255,7 @@ export default function ListPermission() {
           <div className="flex items-end">
             <button
               onClick={handleResetFilters}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white hover:bg-white/[0.08] transition cursor-pointer"
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white hover:bg-white/[0.08] transition cursor-pointer h-11 sm:h-10"
               title="Reset Filters"
             >
               <RefreshCcw size={16} />

@@ -5,6 +5,7 @@ import User from "../models/user.model.js";
 import RefreshToken from "../models/refreshtoken.model.js";
 import Department from "../models/department.model.js";
 import Role from "../models/role.model.js";
+import Task from "../models/task.model.js";
 import { encrypt, decrypt } from "../utils/encryption.js";
 import { sendOtpEmail } from "../utils/email.js";
 
@@ -1310,6 +1311,45 @@ export const resetPassword = async (req, res) => {
         res.status(200).json({
             success: true,
             message: "Password reset successfully",
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Get User Related Tasks (Frontend & Admin)
+export const frontendGetUserTasks = async (req, res) => {
+    try {
+        const { userId } = req.params;
+
+        // Fetch all non-deleted tasks assigned to this user
+        const tasks = await Task.find({
+            assignedTo: userId,
+            isDeleted: false,
+        })
+            .populate("project", "name type status")
+            .populate("createdBy", "name email")
+            .sort({ dueDate: 1, createdAt: -1 });
+
+        const total = tasks.length;
+        const completed = tasks.filter((t) => t.status === "completed").length;
+        const inProgress = tasks.filter((t) => t.status === "in-progress").length;
+        const todo = tasks.filter((t) => t.status === "to-do").length;
+        const review = tasks.filter((t) => t.status === "review").length;
+
+        res.status(200).json({
+            success: true,
+            data: tasks,
+            stats: {
+                total,
+                completed,
+                inProgress,
+                todo,
+                review,
+            },
         });
     } catch (error) {
         res.status(500).json({

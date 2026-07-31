@@ -90,9 +90,10 @@ export default function ListTask({ refreshKey }: ListTaskProps) {
     <div className="overflow-hidden bg-[#0c0f14] text-white flex flex-col">
       {/* FILTERS */}
       <div className="px-4 sm:px-6 py-4 border-b border-white/5 bg-[#0c0f14] shrink-0">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        {/* <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"> */}
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
           {/* Search */}
-          <div>
+          <div className="col-span-2 sm:col-span-1">
             <label className="block text-xs text-zinc-400 mb-1">
               Search
             </label>
@@ -101,7 +102,7 @@ export default function ListTask({ refreshKey }: ListTaskProps) {
               placeholder="Search tasks..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition placeholder:text-white/30 focus:border-white/20"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition placeholder:text-white/30 focus:border-white/20 h-11 sm:h-10"
             />
           </div>
 
@@ -113,7 +114,7 @@ export default function ListTask({ refreshKey }: ListTaskProps) {
             <select
               value={selectedProject}
               onChange={(e) => setSelectedProject(e.target.value)}
-              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
             >
               <option value="" className="bg-[#12151c]">All Projects</option>
               {projects.map((p) => (
@@ -130,7 +131,7 @@ export default function ListTask({ refreshKey }: ListTaskProps) {
             <select
               value={selectedUser}
               onChange={(e) => setSelectedUser(e.target.value)}
-              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
             >
               <option value="" className="bg-[#12151c]">All Users</option>
               {users.map((u) => (
@@ -147,7 +148,7 @@ export default function ListTask({ refreshKey }: ListTaskProps) {
             <select
               value={selectedPriority}
               onChange={(e) => setSelectedPriority(e.target.value)}
-              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
             >
               <option value="" className="bg-[#12151c]">All Priorities</option>
               <option value="low" className="bg-[#12151c]">Low</option>
@@ -161,7 +162,7 @@ export default function ListTask({ refreshKey }: ListTaskProps) {
           <div className="flex items-end">
             <button
               onClick={handleResetFilters}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white hover:bg-white/[0.08] transition cursor-pointer"
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white hover:bg-white/[0.08] transition cursor-pointer h-11 sm:h-10"
               title="Reset Filters"
             >
               <RefreshCcw size={16} />
@@ -177,7 +178,7 @@ export default function ListTask({ refreshKey }: ListTaskProps) {
           <Loading />
         </div>
       ) : (
-        <div className="p-6">
+        <div className="p-4 sm:p-6">
           <div className="overflow-x-auto border border-white/10 rounded-xl bg-white/[0.02]">
             <table className="w-full text-left text-sm text-zinc-400">
               <thead className="bg-white/5 text-white uppercase text-xs">
@@ -229,7 +230,7 @@ export default function ListTask({ refreshKey }: ListTaskProps) {
                             setSelectedDetailTask(task);
                             setIsDetailModalOpen(true);
                           }}
-                          className="p-1.5 text-cyan-400 hover:bg-cyan-500/10 rounded-md transition cursor-pointer"
+                          className="p-1.5 text-cyan-400 hover:bg-cyan-500/10 rounded-md transition cursor-pointer relative after:absolute after:-inset-2 sm:after:hidden"
                           title="Details"
                         >
                           <Eye size={16} />
@@ -240,7 +241,7 @@ export default function ListTask({ refreshKey }: ListTaskProps) {
                             setSelectedTaskId(task._id);
                             setIsEditModalOpen(true);
                           }}
-                          className="p-1.5 text-amber-400 hover:bg-amber-500/10 rounded-md transition cursor-pointer"
+                          className="p-1.5 text-amber-400 hover:bg-amber-500/10 rounded-md transition cursor-pointer relative after:absolute after:-inset-2 sm:after:hidden"
                           title="Edit"
                         >
                           <Edit size={16} />
@@ -251,7 +252,7 @@ export default function ListTask({ refreshKey }: ListTaskProps) {
                             setSelectedTaskId(task._id);
                             setIsDeleteModalOpen(true);
                           }}
-                          className="p-1.5 text-red-400 hover:bg-red-500/10 rounded-md transition cursor-pointer"
+                          className="p-1.5 text-red-400 hover:bg-red-500/10 rounded-md transition cursor-pointer relative after:absolute after:-inset-2 sm:after:hidden"
                           title="Delete"
                         >
                           <Trash2 size={16} />
@@ -262,7 +263,7 @@ export default function ListTask({ refreshKey }: ListTaskProps) {
                             setSelectedTaskId(task._id);
                             setModalType("status");
                           }}
-                          className="p-1.5 text-amber-400 hover:bg-amber-500/10 rounded-md transition cursor-pointer"
+                          className="p-1.5 text-amber-400 hover:bg-amber-500/10 rounded-md transition cursor-pointer relative after:absolute after:-inset-2 sm:after:hidden"
                           title="Status"
                         >
                           <RefreshCcw size={16} />
@@ -273,7 +274,7 @@ export default function ListTask({ refreshKey }: ListTaskProps) {
                             setSelectedTaskId(task._id);
                             setModalType("comments");
                           }}
-                          className="p-1.5 text-cyan-400 hover:bg-cyan-500/10 rounded-md transition cursor-pointer"
+                          className="p-1.5 text-cyan-400 hover:bg-cyan-500/10 rounded-md transition cursor-pointer relative after:absolute after:-inset-2 sm:after:hidden"
                           title="Comments"
                         >
                           <MessageSquare size={16} />

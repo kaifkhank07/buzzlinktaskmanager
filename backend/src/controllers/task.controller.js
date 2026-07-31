@@ -458,6 +458,7 @@ export const frontendGetTasks = async (req, res) => {
             priority = "",
             project = "",
             isDeleted,
+            overdue,
         } = req.query;
 
         // Force Tenant Isolation: Get all projects belonging to customer
@@ -479,6 +480,11 @@ export const frontendGetTasks = async (req, res) => {
 
         if (isDeleted !== undefined) {
             filter.isDeleted = isDeleted === "true";
+        }
+
+        if (overdue === "true") {
+            filter.status = { $ne: "completed" };
+            filter.dueDate = { $lt: new Date() };
         }
 
         if (project) {
@@ -768,6 +774,7 @@ export const frontendGetMyTasks = async (req, res) => {
             sortBy = "createdAt",
             order = "desc",
             isDeleted,
+            overdue,
         } = req.query;
 
         // Force Tenant Isolation: Only retrieve projects matching user's customer
@@ -780,6 +787,11 @@ export const frontendGetMyTasks = async (req, res) => {
         };
 
         if (status) filter.status = status;
+
+        if (overdue === "true") {
+            filter.status = { $ne: "completed" };
+            filter.dueDate = { $lt: new Date() };
+        }
 
         if (search) {
             filter.name = {

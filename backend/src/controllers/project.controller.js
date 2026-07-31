@@ -528,3 +528,41 @@ export const frontendGetMyProjects = async (req, res) => {
         });
     }
 };
+
+// Get Project Related Tasks (Frontend & Admin)
+export const frontendGetProjectTasks = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const tasks = await Task.find({
+            project: id,
+            isDeleted: false,
+        })
+            .populate("assignedTo", "name email type")
+            .populate("createdBy", "name email")
+            .sort({ dueDate: 1, createdAt: -1 });
+
+        const total = tasks.length;
+        const completed = tasks.filter((t) => t.status === "completed").length;
+        const inProgress = tasks.filter((t) => t.status === "in-progress").length;
+        const todo = tasks.filter((t) => t.status === "to-do").length;
+        const review = tasks.filter((t) => t.status === "review").length;
+
+        res.status(200).json({
+            success: true,
+            data: tasks,
+            stats: {
+                total,
+                completed,
+                inProgress,
+                todo,
+                review,
+            },
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};

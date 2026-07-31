@@ -71,7 +71,7 @@ export default function ListProject() {
   return (
     <div className="overflow-hidden bg-[#0c0f14] text-white flex flex-col min-h-screen">
       {/* HEADER */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 px-6 pt-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 px-4 sm:px-6 pt-6">
         <div>
           <h2 className="text-2xl sm:text-3xl font-bold text-white">Projects</h2>
           <p className="text-sm sm:text-base text-zinc-400 mt-1">Manage all your projects</p>
@@ -87,9 +87,9 @@ export default function ListProject() {
 
       {/* FILTERS */}
       <div className="px-4 sm:px-6 py-4 border-b border-white/5 bg-[#0c0f14] shrink-0">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
           {/* Search */}
-          <div>
+          <div className="col-span-2 sm:col-span-1">
             <label className="block text-xs text-zinc-400 mb-1">
               Search
             </label>
@@ -98,7 +98,7 @@ export default function ListProject() {
               placeholder="Search by name..."
               value={search}
               onChange={(e) => handleFilterChange(setSearch, e.target.value)}
-              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition placeholder:text-white/30 focus:border-white/20"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition placeholder:text-white/30 focus:border-white/20 h-11 sm:h-10"
             />
           </div>
 
@@ -110,7 +110,7 @@ export default function ListProject() {
             <select
               value={status}
               onChange={(e) => handleFilterChange(setStatus, e.target.value)}
-              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
             >
               <option value="" className="bg-[#12151c]">All Statuses</option>
               <option value="active" className="bg-[#12151c]">Active</option>
@@ -127,7 +127,7 @@ export default function ListProject() {
             <select
               value={type}
               onChange={(e) => handleFilterChange(setType, e.target.value)}
-              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
             >
               <option value="" className="bg-[#12151c]">All Types</option>
               {projectTypes.map((t) => (
@@ -144,7 +144,7 @@ export default function ListProject() {
             <select
               value={limit}
               onChange={(e) => handleFilterChange(setLimit, Number(e.target.value))}
-              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
             >
               <option value={5} className="bg-[#12151c]">5</option>
               <option value={10} className="bg-[#12151c]">10</option>
@@ -157,7 +157,7 @@ export default function ListProject() {
           <div className="flex items-end">
             <button
               onClick={handleResetFilters}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white hover:bg-white/[0.08] transition cursor-pointer"
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white hover:bg-white/[0.08] transition cursor-pointer h-11 sm:h-10"
               title="Reset Filters"
             >
               <RefreshCcw size={16} />
@@ -173,7 +173,7 @@ export default function ListProject() {
           <Loading />
         </div>
       ) : (
-        <div className="p-6">
+        <div className="p-4 sm:p-6">
           <div className="overflow-x-auto border border-white/10 rounded-xl bg-white/[0.02]">
             <table className="w-full text-left text-sm text-zinc-400">
               <thead className="bg-white/5 text-white uppercase text-xs">

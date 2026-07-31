@@ -33,6 +33,7 @@ export default function MyTaskCalendar({ refreshKey }: MyTaskCalendarProps) {
   const [dialogType, setDialogType] = useState<"status" | "comments" | null>(null);
 
   // Filters
+  const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [assignedDate, setAssignedDate] = useState("");
@@ -40,6 +41,7 @@ export default function MyTaskCalendar({ refreshKey }: MyTaskCalendarProps) {
   const [order, setOrder] = useState("desc");
 
   const handleResetFilters = () => {
+    setSearch("");
     setStatus("");
     setDueDate("");
     setAssignedDate("");
@@ -48,11 +50,16 @@ export default function MyTaskCalendar({ refreshKey }: MyTaskCalendarProps) {
   };
 
   useEffect(() => {
-    fetchTasks();
-  }, [status, dueDate, assignedDate, sortBy, order, refreshKey, currentMonth]);
+    // Delay fetching slightly to allow typing if searching
+    const timeout = setTimeout(() => {
+      fetchTasks();
+    }, 300);
+    return () => clearTimeout(timeout);
+  }, [search, status, dueDate, assignedDate, sortBy, order, refreshKey, currentMonth]);
 
   const fetchTasks = () => {
     getMyTasks({
+      search,
       status,
       dueDate,
       assignedDate,
@@ -100,13 +107,26 @@ export default function MyTaskCalendar({ refreshKey }: MyTaskCalendarProps) {
     <div className="overflow-hidden bg-[#0c0f14] text-white flex flex-col">
       {/* FILTERS */}
       <div className="px-4 sm:px-6 py-4 border-b border-white/5 bg-[#0c0f14]">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-4">
+          {/* Search */}
+          <div className="col-span-2 sm:col-span-1">
+            <label className="block text-xs text-zinc-400 mb-1">
+              Search
+            </label>
+            <input
+              type="text"
+              placeholder="Search tasks..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition placeholder:text-white/30 focus:border-white/20 h-11 sm:h-10"
+            />
+          </div>
           <div>
             <label className="block text-xs text-zinc-400 mb-1">Status</label>
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value)}
-              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
             >
               <option value="" className="bg-[#12151c]">All Statuses</option>
               <option value="to-do" className="bg-[#12151c]">To Do</option>
@@ -121,7 +141,7 @@ export default function MyTaskCalendar({ refreshKey }: MyTaskCalendarProps) {
               type="date"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
-              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
               style={{ colorScheme: "dark" }}
             />
           </div>
@@ -131,7 +151,7 @@ export default function MyTaskCalendar({ refreshKey }: MyTaskCalendarProps) {
               type="date"
               value={assignedDate}
               onChange={(e) => setAssignedDate(e.target.value)}
-              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
               style={{ colorScheme: "dark" }}
             />
           </div>
@@ -140,7 +160,7 @@ export default function MyTaskCalendar({ refreshKey }: MyTaskCalendarProps) {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
             >
               <option value="createdAt" className="bg-[#12151c]">Created Date</option>
               <option value="dueDate" className="bg-[#12151c]">Due Date</option>
@@ -153,7 +173,7 @@ export default function MyTaskCalendar({ refreshKey }: MyTaskCalendarProps) {
             <select
               value={order}
               onChange={(e) => setOrder(e.target.value)}
-              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
             >
               <option value="desc" className="bg-[#12151c]">Descending</option>
               <option value="asc" className="bg-[#12151c]">Ascending</option>
@@ -163,7 +183,7 @@ export default function MyTaskCalendar({ refreshKey }: MyTaskCalendarProps) {
           <div className="flex items-end">
             <button
               onClick={handleResetFilters}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white hover:bg-white/[0.08] transition cursor-pointer"
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white hover:bg-white/[0.08] transition cursor-pointer h-11 sm:h-10"
               title="Reset Filters"
             >
               <RefreshCcw size={16} />
@@ -174,7 +194,7 @@ export default function MyTaskCalendar({ refreshKey }: MyTaskCalendarProps) {
       </div>
 
       {/* CALENDAR VIEW */}
-      <div className="p-6 flex flex-col gap-4">
+      <div className="p-4 sm:p-6 flex flex-col gap-4">
         {/* Calendar Navigation */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div className="flex items-center gap-2">
@@ -229,20 +249,18 @@ export default function MyTaskCalendar({ refreshKey }: MyTaskCalendarProps) {
                 return (
                   <div
                     key={idx}
-                    className={`min-h-[110px] p-2 flex flex-col gap-1 transition ${
-                      isCurrentMonth ? "bg-[#0c0f14]" : "bg-[#0c0f14]/40"
-                    } hover:bg-white/[0.02]`}
+                    className={`min-h-[110px] p-2 flex flex-col gap-1 transition ${isCurrentMonth ? "bg-[#0c0f14]" : "bg-[#0c0f14]/40"
+                      } hover:bg-white/[0.02]`}
                   >
                     {/* Day Number Header */}
                     <div className="flex justify-between items-center mb-1">
                       <span
-                        className={`text-xs font-semibold h-6 w-6 flex items-center justify-center rounded-full ${
-                          isCurrentDayToday
+                        className={`text-xs font-semibold h-6 w-6 flex items-center justify-center rounded-full ${isCurrentDayToday
                             ? "bg-white text-black font-bold"
                             : isCurrentMonth
-                            ? "text-zinc-300"
-                            : "text-zinc-600"
-                        }`}
+                              ? "text-zinc-300"
+                              : "text-zinc-600"
+                          }`}
                       >
                         {format(day, "d")}
                       </span>
@@ -262,9 +280,8 @@ export default function MyTaskCalendar({ refreshKey }: MyTaskCalendarProps) {
                             setSelectedTask(task);
                             setIsDetailModalOpen(true);
                           }}
-                          className={`w-full text-left text-[11px] px-2 py-1 rounded-lg border text-ellipsis overflow-hidden whitespace-nowrap transition cursor-pointer font-medium ${
-                            priorityColors[task.priority]
-                          }`}
+                          className={`w-full text-left text-[11px] px-2 py-1 rounded-lg border text-ellipsis overflow-hidden whitespace-nowrap transition cursor-pointer font-medium ${priorityColors[task.priority]
+                            }`}
                         >
                           {task.name}
                         </button>

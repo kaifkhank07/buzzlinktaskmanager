@@ -23,6 +23,7 @@ export default function MyTaskList({ refreshKey }: MyTaskListProps) {
   const [modalType, setModalType] = useState<"status" | "comments" | null>(null);
 
   // Filters
+  const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [assignedDate, setAssignedDate] = useState("");
@@ -30,6 +31,7 @@ export default function MyTaskList({ refreshKey }: MyTaskListProps) {
   const [order, setOrder] = useState("desc");
 
   const handleResetFilters = () => {
+    setSearch("");
     setStatus("");
     setDueDate("");
     setAssignedDate("");
@@ -38,11 +40,16 @@ export default function MyTaskList({ refreshKey }: MyTaskListProps) {
   };
 
   useEffect(() => {
-    fetchTasks();
-  }, [status, dueDate, assignedDate, sortBy, order, refreshKey]);
+    // Delay fetching slightly to allow typing if searching
+    const timeout = setTimeout(() => {
+      fetchTasks();
+    }, 300);
+    return () => clearTimeout(timeout);
+  }, [search, status, dueDate, assignedDate, sortBy, order, refreshKey]);
 
   const fetchTasks = () => {
     getMyTasks({
+      search,
       status,
       dueDate,
       assignedDate,
@@ -63,13 +70,27 @@ export default function MyTaskList({ refreshKey }: MyTaskListProps) {
 
       {/* FILTERS */}
       <div className="px-4 sm:px-6 py-4 border-b border-white/5 bg-[#0c0f14]">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+        {/* <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-4"> */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-4">
+          {/* Search */}
+          <div className="col-span-2 sm:col-span-1">
+            <label className="block text-xs text-zinc-400 mb-1">
+              Search
+            </label>
+            <input
+              type="text"
+              placeholder="Search tasks..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition placeholder:text-white/30 focus:border-white/20 h-11 sm:h-10"
+            />
+          </div>
           <div>
             <label className="block text-xs text-zinc-400 mb-1">Status</label>
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value)}
-              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
             >
               <option value="" className="bg-[#12151c]">All Statuses</option>
               <option value="to-do" className="bg-[#12151c]">To Do</option>
@@ -84,7 +105,7 @@ export default function MyTaskList({ refreshKey }: MyTaskListProps) {
               type="date"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
-              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
               style={{ colorScheme: "dark" }}
             />
           </div>
@@ -94,7 +115,7 @@ export default function MyTaskList({ refreshKey }: MyTaskListProps) {
               type="date"
               value={assignedDate}
               onChange={(e) => setAssignedDate(e.target.value)}
-              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
               style={{ colorScheme: "dark" }}
             />
           </div>
@@ -103,7 +124,7 @@ export default function MyTaskList({ refreshKey }: MyTaskListProps) {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
             >
               <option value="createdAt" className="bg-[#12151c]">Created Date</option>
               <option value="dueDate" className="bg-[#12151c]">Due Date</option>
@@ -116,7 +137,7 @@ export default function MyTaskList({ refreshKey }: MyTaskListProps) {
             <select
               value={order}
               onChange={(e) => setOrder(e.target.value)}
-              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
             >
               <option value="desc" className="bg-[#12151c]">Descending</option>
               <option value="asc" className="bg-[#12151c]">Ascending</option>
@@ -126,7 +147,7 @@ export default function MyTaskList({ refreshKey }: MyTaskListProps) {
           <div className="flex items-end">
             <button
               onClick={handleResetFilters}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white hover:bg-white/[0.08] transition cursor-pointer"
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white hover:bg-white/[0.08] transition cursor-pointer h-11 sm:h-10"
               title="Reset Filters"
             >
               <RefreshCcw size={16} />
@@ -140,7 +161,7 @@ export default function MyTaskList({ refreshKey }: MyTaskListProps) {
       {taskLoading && myTasks.length === 0 ? (
         <Loading />
       ) : (
-        <div className="p-6">
+        <div className="p-4 sm:p-6">
           <div className="overflow-x-auto border border-white/10 rounded-xl bg-white/[0.02]">
             <table className="w-full text-left text-sm text-zinc-400">
               <thead className="bg-white/5 text-white uppercase text-xs">
@@ -192,7 +213,7 @@ export default function MyTaskList({ refreshKey }: MyTaskListProps) {
                             setSelectedDetailTask(task);
                             setIsDetailModalOpen(true);
                           }}
-                          className="rounded-md border border-cyan-500 px-3 py-1 text-sm font-medium text-cyan-400 hover:bg-cyan-500 hover:text-white transition cursor-pointer"
+                          className="rounded-md border border-cyan-500 px-3 py-1 text-sm font-medium text-cyan-400 hover:bg-cyan-500 hover:text-white transition cursor-pointer relative after:absolute after:-inset-2 sm:after:hidden"
                         >
                           Details
                         </button>
@@ -201,7 +222,7 @@ export default function MyTaskList({ refreshKey }: MyTaskListProps) {
                             setSelectedTaskId(task._id);
                             setModalType("status");
                           }}
-                          className="rounded-md border border-amber-500 px-3 py-1 text-sm font-medium text-amber-400 hover:bg-amber-500 hover:text-white transition cursor-pointer"
+                          className="rounded-md border border-amber-500 px-3 py-1 text-sm font-medium text-amber-400 hover:bg-amber-500 hover:text-white transition cursor-pointer relative after:absolute after:-inset-2 sm:after:hidden"
                         >
                           Update Status
                         </button>
@@ -211,7 +232,7 @@ export default function MyTaskList({ refreshKey }: MyTaskListProps) {
                             setSelectedTaskId(task._id);
                             setModalType("comments");
                           }}
-                          className="rounded-md border border-blue-500 px-3 py-1 text-sm font-medium text-blue-400 hover:bg-blue-500 hover:text-white transition cursor-pointer"
+                          className="rounded-md border border-blue-500 px-3 py-1 text-sm font-medium text-blue-400 hover:bg-blue-500 hover:text-white transition cursor-pointer relative after:absolute after:-inset-2 sm:after:hidden"
                         >
                           Comments
                         </button>

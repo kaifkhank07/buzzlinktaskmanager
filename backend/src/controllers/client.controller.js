@@ -1,4 +1,5 @@
 import Client from "../models/client.model.js";
+import Project from "../models/project.model.js";
 
 // ===========================
 // Super Admin APIs
@@ -500,6 +501,42 @@ export const frontendRestoreClient = async (req, res) => {
             success: true,
             message: "Client restored successfully",
             data: client,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Get Client Related Projects (Frontend & Admin)
+export const frontendGetClientProjects = async (req, res) => {
+    try {
+        const { clientId } = req.params;
+
+        const projects = await Project.find({
+            client: clientId,
+            isDeleted: false,
+        })
+            .populate("createdBy", "name email")
+            .populate("customer", "name customerId")
+            .sort({ createdAt: -1 });
+
+        const total = projects.length;
+        const active = projects.filter((p) => p.status === "active").length;
+        const onHold = projects.filter((p) => p.status === "on-hold").length;
+        const completed = projects.filter((p) => p.status === "completed").length;
+
+        res.status(200).json({
+            success: true,
+            data: projects,
+            stats: {
+                total,
+                active,
+                onHold,
+                completed,
+            },
         });
     } catch (error) {
         res.status(500).json({

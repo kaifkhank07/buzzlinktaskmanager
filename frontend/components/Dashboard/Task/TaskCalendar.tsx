@@ -124,9 +124,10 @@ export default function TaskCalendar({ refreshKey }: TaskCalendarProps) {
     <div className="overflow-hidden bg-[#0c0f14] text-white flex flex-col">
       {/* FILTERS */}
       <div className="px-4 sm:px-6 py-4 border-b border-white/5 bg-[#0c0f14] shrink-0">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        {/* <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"> */}
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
           {/* Search */}
-          <div>
+          <div className="col-span-2 sm:col-span-1">
             <label className="block text-xs text-zinc-400 mb-1">
               Search
             </label>
@@ -135,7 +136,7 @@ export default function TaskCalendar({ refreshKey }: TaskCalendarProps) {
               placeholder="Search tasks..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition placeholder:text-white/30 focus:border-white/20"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition placeholder:text-white/30 focus:border-white/20 h-11 sm:h-10"
             />
           </div>
 
@@ -147,7 +148,7 @@ export default function TaskCalendar({ refreshKey }: TaskCalendarProps) {
             <select
               value={selectedProject}
               onChange={(e) => setSelectedProject(e.target.value)}
-              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
             >
               <option value="" className="bg-[#12151c]">All Projects</option>
               {projects.map((p) => (
@@ -164,7 +165,7 @@ export default function TaskCalendar({ refreshKey }: TaskCalendarProps) {
             <select
               value={selectedUser}
               onChange={(e) => setSelectedUser(e.target.value)}
-              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
             >
               <option value="" className="bg-[#12151c]">All Users</option>
               {users.map((u) => (
@@ -181,7 +182,7 @@ export default function TaskCalendar({ refreshKey }: TaskCalendarProps) {
             <select
               value={selectedPriority}
               onChange={(e) => setSelectedPriority(e.target.value)}
-              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
             >
               <option value="" className="bg-[#12151c]">All Priorities</option>
               <option value="low" className="bg-[#12151c]">Low</option>
@@ -195,7 +196,7 @@ export default function TaskCalendar({ refreshKey }: TaskCalendarProps) {
           <div className="flex items-end">
             <button
               onClick={handleResetFilters}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white hover:bg-white/[0.08] transition cursor-pointer"
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white hover:bg-white/[0.08] transition cursor-pointer h-11 sm:h-10"
               title="Reset Filters"
             >
               <RefreshCcw size={16} />
@@ -206,26 +207,26 @@ export default function TaskCalendar({ refreshKey }: TaskCalendarProps) {
       </div>
 
       {/* CALENDAR VIEW */}
-      <div className="p-6 flex flex-col gap-4">
+      <div className="p-4 sm:p-6 flex flex-col gap-4">
         {/* Calendar Navigation */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div className="flex items-center gap-2">
             <button
               onClick={prevMonth}
-              className="p-2 border border-white/10 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] text-zinc-400 hover:text-white transition cursor-pointer"
+              className="border border-white/10 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] text-zinc-400 hover:text-white transition cursor-pointer h-11 w-11 flex items-center justify-center sm:h-auto sm:w-auto sm:p-2"
               title="Previous Month"
             >
               <ChevronLeft size={20} />
             </button>
             <button
               onClick={goToday}
-              className="px-4 py-2 border border-white/10 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] text-sm font-semibold text-zinc-300 hover:text-white transition cursor-pointer"
+              className="px-4 py-2.5 sm:py-2 border border-white/10 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] text-sm font-semibold text-zinc-300 hover:text-white transition cursor-pointer h-11 sm:h-auto flex items-center justify-center"
             >
               Today
             </button>
             <button
               onClick={nextMonth}
-              className="p-2 border border-white/10 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] text-zinc-400 hover:text-white transition cursor-pointer"
+              className="border border-white/10 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] text-zinc-400 hover:text-white transition cursor-pointer h-11 w-11 flex items-center justify-center sm:h-auto sm:w-auto sm:p-2"
               title="Next Month"
             >
               <ChevronRight size={20} />
@@ -261,20 +262,18 @@ export default function TaskCalendar({ refreshKey }: TaskCalendarProps) {
                 return (
                   <div
                     key={idx}
-                    className={`min-h-[110px] p-2 flex flex-col gap-1 transition ${
-                      isCurrentMonth ? "bg-[#0c0f14]" : "bg-[#0c0f14]/40"
-                    } hover:bg-white/[0.02]`}
+                    className={`min-h-[110px] p-2 flex flex-col gap-1 transition ${isCurrentMonth ? "bg-[#0c0f14]" : "bg-[#0c0f14]/40"
+                      } hover:bg-white/[0.02]`}
                   >
                     {/* Day Number Header */}
                     <div className="flex justify-between items-center mb-1">
                       <span
-                        className={`text-xs font-semibold h-6 w-6 flex items-center justify-center rounded-full ${
-                          isCurrentDayToday
+                        className={`text-xs font-semibold h-6 w-6 flex items-center justify-center rounded-full ${isCurrentDayToday
                             ? "bg-white text-black font-bold"
                             : isCurrentMonth
-                            ? "text-zinc-300"
-                            : "text-zinc-600"
-                        }`}
+                              ? "text-zinc-300"
+                              : "text-zinc-600"
+                          }`}
                       >
                         {format(day, "d")}
                       </span>
@@ -294,9 +293,8 @@ export default function TaskCalendar({ refreshKey }: TaskCalendarProps) {
                             setSelectedTask(task);
                             setIsDetailModalOpen(true);
                           }}
-                          className={`w-full text-left text-[11px] px-2 py-1 rounded-lg border text-ellipsis overflow-hidden whitespace-nowrap transition cursor-pointer font-medium ${
-                            priorityColors[task.priority]
-                          }`}
+                          className={`w-full text-left text-[11px] px-2 py-1 rounded-lg border text-ellipsis overflow-hidden whitespace-nowrap transition cursor-pointer font-medium ${priorityColors[task.priority]
+                            }`}
                         >
                           {task.name}
                         </button>

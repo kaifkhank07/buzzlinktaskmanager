@@ -54,9 +54,12 @@ interface ProjectStore {
 
   myProjects: Project[];
   totalMyProjects: number;
+  currentProject: Project | null;
 
   createProject: (formData: CreateProjectData) => Promise<any>;
   getProjects: (params?: Record<string, any>) => Promise<any>;
+  getProject: (projectId: string) => Promise<any>;
+  getProjectTasks: (projectId: string) => Promise<any>;
   updateProject: (
     projectId: string,
     formData: Partial<CreateProjectData>
@@ -76,6 +79,7 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
 
   myProjects: [],
   totalMyProjects: 0,
+  currentProject: null,
 
   // CREATE PROJECT
   createProject: async (formData) => {
@@ -152,6 +156,51 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
       throw error;
     } finally {
       get().setProjectLoading(false);
+    }
+  },
+
+  // GET SINGLE PROJECT
+  getProject: async (projectId) => {
+    try {
+      get().setProjectLoading(true);
+
+      const { data } = await axios.get(
+        `${get().backendUrl}/api/project/frontend/details/${projectId}`,
+        {
+          withCredentials: true,
+        }
+      );
+
+      if (data.success) {
+        set({ currentProject: data.data });
+      }
+
+      return data;
+    } catch (error: any) {
+      toast.error(
+        error.response?.data?.message || "Failed to fetch project details"
+      );
+      throw error;
+    } finally {
+      get().setProjectLoading(false);
+    }
+  },
+
+  // GET PROJECT RELATED TASKS
+  getProjectTasks: async (projectId) => {
+    try {
+      const { data } = await axios.get(
+        `${get().backendUrl}/api/project/frontend/details/${projectId}/tasks`,
+        {
+          withCredentials: true,
+        }
+      );
+      return data;
+    } catch (error: any) {
+      toast.error(
+        error.response?.data?.message || "Failed to fetch project tasks"
+      );
+      throw error;
     }
   },
 

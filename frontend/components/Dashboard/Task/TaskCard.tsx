@@ -59,7 +59,7 @@ export default function TaskCard({
     <div
       draggable={!disableDrag}
       onDragStart={handleDragStart}
-      className={`bg-[#1a1d24] border border-white/5 rounded-xl p-4 hover:border-white/10 transition-colors shadow-sm mb-3 group ${disableDrag
+      className={`bg-[#1a1d24] border border-white/5 rounded-xl p-4 hover:border-white/10 transition-colors shadow-sm w-[280px] shrink-0 mb-0 sm:w-full sm:shrink sm:mb-3 group ${disableDrag
         ? "cursor-default"
         : "cursor-grab active:cursor-grabbing"
         }`}
@@ -117,7 +117,7 @@ export default function TaskCard({
         {onView && (
           <button
             onClick={() => onView(task._id)}
-            className="p-2 text-cyan-400 hover:bg-cyan-500/10 rounded-md transition cursor-pointer"
+            className="p-2 text-cyan-400 hover:bg-cyan-500/10 rounded-md transition cursor-pointer relative after:absolute after:-inset-2 sm:after:hidden"
             title="Details"
           >
             <Eye size={14} />
@@ -127,7 +127,7 @@ export default function TaskCard({
         {!hideEdit && (
           <button
             onClick={() => onEdit?.(task._id)}
-            className="p-2 text-amber-400 hover:bg-amber-500/10 rounded-md"
+            className="p-2 text-amber-400 hover:bg-amber-500/10 rounded-md relative after:absolute after:-inset-2 sm:after:hidden"
             title="Edit"
           >
             <Edit size={14} />
@@ -137,7 +137,7 @@ export default function TaskCard({
         {!hideDelete && (
           <button
             onClick={() => onDelete?.(task._id)}
-            className="p-2 text-red-400 hover:bg-red-500/10 rounded-md"
+            className="p-2 text-red-400 hover:bg-red-500/10 rounded-md relative after:absolute after:-inset-2 sm:after:hidden"
             title="Delete"
           >
             <Trash2 size={14} />
@@ -147,7 +147,7 @@ export default function TaskCard({
         {onStatus && (
           <button
             onClick={() => onStatus(task._id)}
-            className="p-2 text-amber-400 hover:bg-amber-500/10 rounded-md"
+            className="p-2 text-amber-400 hover:bg-amber-500/10 rounded-md relative after:absolute after:-inset-2 sm:after:hidden"
             title="Status"
           >
             <RefreshCcw size={14} />
@@ -157,7 +157,7 @@ export default function TaskCard({
         {onComments && (
           <button
             onClick={() => onComments(task._id)}
-            className="p-2 text-cyan-400 hover:bg-cyan-500/10 rounded-md"
+            className="p-2 text-cyan-400 hover:bg-cyan-500/10 rounded-md relative after:absolute after:-inset-2 sm:after:hidden"
             title="Comments"
           >
             <MessageSquare size={14} />

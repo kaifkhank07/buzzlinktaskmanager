@@ -47,9 +47,12 @@ interface ClientStore {
 
   clients: Client[];
   totalClients: number;
+  currentClient: Client | null;
 
   createClient: (formData: CreateClientData) => Promise<any>;
   getClients: (params?: Record<string, any>) => Promise<any>;
+  getClient: (clientId: string) => Promise<any>;
+  getClientProjects: (clientId: string) => Promise<any>;
   updateClient: (
     clientId: string,
     formData: Partial<Client>
@@ -65,6 +68,7 @@ export const useClientStore = create<ClientStore>((set, get) => ({
 
   clients: [],
   totalClients: 0,
+  currentClient: null,
 
   // CREATE CLIENT
   createClient: async (formData) => {
@@ -141,6 +145,51 @@ export const useClientStore = create<ClientStore>((set, get) => ({
       throw error;
     } finally {
       get().setClientLoading(false);
+    }
+  },
+
+  // GET SINGLE CLIENT
+  getClient: async (clientId) => {
+    try {
+      get().setClientLoading(true);
+
+      const { data } = await axios.get(
+        `${get().backendUrl}/api/client/frontend/details/${clientId}`,
+        {
+          withCredentials: true,
+        }
+      );
+
+      if (data.success) {
+        set({ currentClient: data.data });
+      }
+
+      return data;
+    } catch (error: any) {
+      toast.error(
+        error.response?.data?.message || "Failed to fetch client details"
+      );
+      throw error;
+    } finally {
+      get().setClientLoading(false);
+    }
+  },
+
+  // GET CLIENT RELATED PROJECTS
+  getClientProjects: async (clientId) => {
+    try {
+      const { data } = await axios.get(
+        `${get().backendUrl}/api/client/frontend/details/${clientId}/projects`,
+        {
+          withCredentials: true,
+        }
+      );
+      return data;
+    } catch (error: any) {
+      toast.error(
+        error.response?.data?.message || "Failed to fetch client projects"
+      );
+      throw error;
     }
   },
 

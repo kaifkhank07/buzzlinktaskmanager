@@ -79,7 +79,7 @@ export default function KanbanColumn({
 
   return (
     <div
-      className="flex flex-col bg-[#12151c] rounded-xl border border-white/5 h-[calc(100vh-220px)] overflow-hidden"
+      className="flex flex-col bg-[#12151c] rounded-xl border border-white/5 h-auto sm:h-[calc(100vh-220px)] overflow-hidden"
       onDragOver={handleDragOver}
       onDrop={handleDrop}
     >
@@ -93,7 +93,7 @@ export default function KanbanColumn({
         </span>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3 custom-scrollbar scrollbar-hide">
+      <div className="flex-1 flex flex-row sm:flex-col gap-3 sm:gap-0 items-start sm:items-stretch overflow-x-auto sm:overflow-x-hidden overflow-y-hidden sm:overflow-y-auto p-3 custom-scrollbar scrollbar-hide">
         {tasks.map((task) => (
           <TaskCard
             key={task._id}

@@ -22,6 +22,7 @@ import {
     frontendUpdateUser,
     frontendDeleteUser,
     frontendRestoreUser,
+    frontendGetUserTasks,
 } from "../controllers/user.controller.js";
 import validate from "../middlewares/validate.js";
 import { authenticate } from "../middlewares/auth.js";
@@ -52,6 +53,7 @@ router.get("/admin/decrypt-password/:userId", authenticate, adminDecryptUserPass
 router.post("/admin/create", authenticate, validate(createUserSchema), adminCreateUser);
 router.get("/admin/list", authenticate, adminGetUsers);
 router.get("/admin/details/:userId", authenticate, adminGetUserById);
+router.get("/admin/details/:userId/tasks", authenticate, frontendGetUserTasks);
 router.put("/admin/details/:userId", authenticate, validate(updateUserSchema), adminUpdateUser);
 router.delete("/admin/details/:userId", authenticate, adminDeleteUser);
 router.patch("/admin/restore/:userId", authenticate, adminRestoreUser);
@@ -72,6 +74,7 @@ router.post("/frontend/reset-password", validate(resetPasswordSchema), resetPass
 router.post("/frontend/create", authenticate, validate(createUserSchema), frontendCreateUser);
 router.get("/frontend/list", authenticate, frontendGetUsers);
 router.get("/frontend/details/:userId", authenticate, frontendGetUserById);
+router.get("/frontend/details/:userId/tasks", authenticate, frontendGetUserTasks);
 router.put("/frontend/details/:userId", authenticate, validate(updateUserSchema), frontendUpdateUser);
 router.delete("/frontend/details/:userId", authenticate, frontendDeleteUser);
 router.patch("/frontend/restore/:userId", authenticate, frontendRestoreUser);

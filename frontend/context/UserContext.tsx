@@ -53,9 +53,12 @@ interface UserStore {
 
   users: User[];
   totalUsers: number;
+  currentUser: User | null;
 
   createUser: (formData: CreateUserData) => Promise<any>;
   getUsers: (params?: Record<string, any>) => Promise<any>;
+  getUser: (userId: string) => Promise<any>;
+  getUserTasks: (userId: string) => Promise<any>;
   updateUser: (
     userId: string,
     formData: Partial<User>
@@ -71,6 +74,7 @@ export const useUserStore = create<UserStore>((set, get) => ({
 
   users: [],
   totalUsers: 0,
+  currentUser: null,
 
   // CREATE USER
   createUser: async (formData) => {
@@ -147,6 +151,51 @@ export const useUserStore = create<UserStore>((set, get) => ({
       throw error;
     } finally {
       get().setUserLoading(false);
+    }
+  },
+
+  // GET SINGLE USER
+  getUser: async (userId) => {
+    try {
+      get().setUserLoading(true);
+
+      const { data } = await axios.get(
+        `${get().backendUrl}/api/user/frontend/details/${userId}`,
+        {
+          withCredentials: true,
+        }
+      );
+
+      if (data.success) {
+        set({ currentUser: data.data });
+      }
+
+      return data;
+    } catch (error: any) {
+      toast.error(
+        error.response?.data?.message || "Failed to fetch user details"
+      );
+      throw error;
+    } finally {
+      get().setUserLoading(false);
+    }
+  },
+
+  // GET USER RELATED TASKS
+  getUserTasks: async (userId) => {
+    try {
+      const { data } = await axios.get(
+        `${get().backendUrl}/api/user/frontend/details/${userId}/tasks`,
+        {
+          withCredentials: true,
+        }
+      );
+      return data;
+    } catch (error: any) {
+      toast.error(
+        error.response?.data?.message || "Failed to fetch user tasks"
+      );
+      throw error;
     }
   },
 

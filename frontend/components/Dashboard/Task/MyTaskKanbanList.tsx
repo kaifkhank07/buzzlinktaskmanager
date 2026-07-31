@@ -118,9 +118,10 @@ export default function MyTaskKanbanList({ refreshKey }: MyTaskKanbanListProps) 
 
       {/* FILTERS */}
       <div className="px-4 sm:px-6 py-4 border-b border-white/5 bg-[#0c0f14]">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        {/* <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"> */}
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
           {/* Search */}
-          <div>
+          <div className="col-span-2 sm:col-span-1">
             <label className="block text-xs text-zinc-400 mb-1">
               Search
             </label>
@@ -129,7 +130,7 @@ export default function MyTaskKanbanList({ refreshKey }: MyTaskKanbanListProps) 
               placeholder="Search task..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition placeholder:text-white/30 focus:border-white/20"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition placeholder:text-white/30 focus:border-white/20 h-11 sm:h-10"
             />
           </div>
 
@@ -141,7 +142,7 @@ export default function MyTaskKanbanList({ refreshKey }: MyTaskKanbanListProps) 
             <select
               value={project}
               onChange={(e) => setProject(e.target.value)}
-              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
             >
               <option value="" className="bg-[#12151c]">
                 All Projects
@@ -201,13 +202,6 @@ export default function MyTaskKanbanList({ refreshKey }: MyTaskKanbanListProps) 
 
           <input
             type="date"
-            value={assignedDate}
-            onChange={(e) => setAssignedDate(e.target.value)}
-            className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
-            style={{ colorScheme: "dark" }}
-          />
-        </div> */}
-
           {/* Sort */}
           <div>
             <label className="block text-xs text-zinc-400 mb-1">
@@ -217,7 +211,7 @@ export default function MyTaskKanbanList({ refreshKey }: MyTaskKanbanListProps) 
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
             >
               <option value="createdAt" className="bg-[#12151c]">Created Date</option>
               <option value="dueDate" className="bg-[#12151c]">Due Date</option>
@@ -235,7 +229,7 @@ export default function MyTaskKanbanList({ refreshKey }: MyTaskKanbanListProps) 
             <select
               value={order}
               onChange={(e) => setOrder(e.target.value)}
-              className="w-full px-4 py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20"
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
             >
               <option value="desc" className="bg-[#12151c]">Descending</option>
               <option value="asc" className="bg-[#12151c]">Ascending</option>
@@ -246,7 +240,7 @@ export default function MyTaskKanbanList({ refreshKey }: MyTaskKanbanListProps) 
           <div className="flex items-end">
             <button
               onClick={handleResetFilters}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white hover:bg-white/[0.08] transition cursor-pointer"
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white hover:bg-white/[0.08] transition cursor-pointer h-11 sm:h-10"
               title="Reset Filters"
             >
               <RefreshCcw size={16} />
@@ -257,11 +251,11 @@ export default function MyTaskKanbanList({ refreshKey }: MyTaskKanbanListProps) 
       </div>
 
       {/* BOARD */}
-      <div className="flex-1 overflow-x-auto p-4 sm:p-6 custom-scrollbar bg-black/20 scrollbar-hide">
+      <div className="flex-1 overflow-y-auto sm:overflow-x-auto p-4 sm:p-6 custom-scrollbar bg-black/20 scrollbar-hide">
         {taskLoading && myTasks.length === 0 ? (
           <Loading />
         ) : (
-          <div className="flex gap-4 min-w-max h-full">
+          <div className="flex flex-col sm:flex-row gap-4 w-full sm:min-w-max h-full">
             {columns.map((column) => {
               const columnTasks = myTasks.filter(
                 (task) => task.status === column.id
@@ -270,7 +264,7 @@ export default function MyTaskKanbanList({ refreshKey }: MyTaskKanbanListProps) 
               return (
                 <div
                   key={column.id}
-                  className="w-[320px] shrink-0"
+                  className="w-full sm:w-[320px] sm:shrink-0"
                 >
                   <KanbanColumn
                     id={column.id}

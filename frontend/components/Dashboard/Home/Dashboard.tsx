@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from "react";
 import { useAuthStore } from "@/context/AuthContext";
 import axios from "axios";
+import Modal from "@/components/Dashboard/Utils/Modal";
+import { toast } from "react-toastify";
 import {
   Briefcase,
   CheckCircle2,
@@ -25,53 +27,125 @@ export default function Dashboard() {
   const [error, setError] = useState<string | null>(null);
   const [adminData, setAdminData] = useState<any>(null);
   const [employeeData, setEmployeeData] = useState<any>(null);
+  const [isOverdueModalOpen, setIsOverdueModalOpen] = useState(false);
+  const [overdueTasksList, setOverdueTasksList] = useState<any[]>([]);
+  const [overdueLoading, setOverdueLoading] = useState(false);
+  const [completingTaskId, setCompletingTaskId] = useState<string | null>(null);
+
+  const priorityColors: Record<string, string> = {
+    low: "bg-blue-500/10 text-blue-400 border-blue-500/20",
+    medium: "bg-amber-500/10 text-amber-400 border-amber-500/20",
+    high: "bg-orange-500/10 text-orange-400 border-orange-500/20",
+    urgent: "bg-red-500/10 text-red-400 border-red-500/20",
+  };
+
+  const fetchOverdueTasks = async (silent = false) => {
+    try {
+      if (!silent) setOverdueLoading(true);
+      const isEmployee = profile?.type === "employee";
+      const endpoint = isEmployee
+        ? `${backendUrl}/api/task/frontend/my-tasks`
+        : `${backendUrl}/api/task/frontend/list`;
+
+      const res = await axios.get(endpoint, {
+        params: {
+          overdue: "true",
+          isDeleted: false,
+          limit: 100,
+        },
+        withCredentials: true,
+      });
+
+      if (res.data.success) {
+        setOverdueTasksList(res.data.data);
+      }
+    } catch (err) {
+      console.error("Error fetching overdue tasks:", err);
+    } finally {
+      if (!silent) setOverdueLoading(false);
+    }
+  };
+
+  const handleOpenOverdueModal = () => {
+    setIsOverdueModalOpen(true);
+    fetchOverdueTasks();
+  };
+
+  const fetchDashboardData = async (silent = false) => {
+    try {
+      if (!silent) setLoading(true);
+      setError(null);
+
+      if (profile?.type === "super-admin") {
+        const res = await axios.get(`${backendUrl}/api/dashboard/super-admin`, {
+          withCredentials: true,
+        });
+        if (res.data.success) {
+          setAdminData(res.data.data);
+        } else {
+          setError(res.data.message || "Failed to load super admin dashboard data");
+        }
+      } else if (profile?.type === "admin") {
+        const res = await axios.get(`${backendUrl}/api/dashboard/admin`, {
+          withCredentials: true,
+        });
+        if (res.data.success) {
+          setAdminData(res.data.data);
+        } else {
+          setError(res.data.message || "Failed to load admin dashboard data");
+        }
+      } else if (profile?.type === "employee") {
+        const res = await axios.get(`${backendUrl}/api/dashboard/employee`, {
+          withCredentials: true,
+        });
+        if (res.data.success) {
+          setEmployeeData(res.data.data);
+        } else {
+          setError(res.data.message || "Failed to load employee dashboard data");
+        }
+      }
+    } catch (err: any) {
+      console.error("Dashboard fetch error:", err);
+      if (!silent) {
+        setError(err.response?.data?.message || "Failed to fetch dashboard metrics");
+      }
+    } finally {
+      if (!silent) setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchDashboardData = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-
-        if (profile?.type === "super-admin") {
-          const res = await axios.get(`${backendUrl}/api/dashboard/super-admin`, {
-            withCredentials: true,
-          });
-          if (res.data.success) {
-            setAdminData(res.data.data);
-          } else {
-            setError(res.data.message || "Failed to load super admin dashboard data");
-          }
-        } else if (profile?.type === "admin") {
-          const res = await axios.get(`${backendUrl}/api/dashboard/admin`, {
-            withCredentials: true,
-          });
-          if (res.data.success) {
-            setAdminData(res.data.data);
-          } else {
-            setError(res.data.message || "Failed to load admin dashboard data");
-          }
-        } else if (profile?.type === "employee") {
-          const res = await axios.get(`${backendUrl}/api/dashboard/employee`, {
-            withCredentials: true,
-          });
-          if (res.data.success) {
-            setEmployeeData(res.data.data);
-          } else {
-            setError(res.data.message || "Failed to load employee dashboard data");
-          }
-        }
-      } catch (err: any) {
-        console.error("Dashboard fetch error:", err);
-        setError(err.response?.data?.message || "Failed to fetch dashboard metrics");
-      } finally {
-        setLoading(false);
-      }
-    };
-
     if (profile) {
       fetchDashboardData();
     }
   }, [profile, backendUrl]);
+
+  const handleMarkComplete = async (taskId: string) => {
+    try {
+      setCompletingTaskId(taskId);
+      const res = await axios.patch(
+        `${backendUrl}/api/task/frontend/status/${taskId}`,
+        { status: "completed", message: "Task marked complete from overdue list" },
+        { withCredentials: true }
+      );
+
+      if (res.data.success) {
+        toast.success(res.data.message || "Task marked as completed");
+        // Re-fetch overdue task list silently and refresh dashboard data
+        await Promise.all([
+          fetchOverdueTasks(true),
+          fetchDashboardData(true)
+        ]);
+      } else {
+        toast.error(res.data.message || "Failed to update task status");
+      }
+    } catch (err: any) {
+      console.error("Error marking task complete:", err);
+      toast.error(err.response?.data?.message || "Failed to update task status");
+    } finally {
+      setCompletingTaskId(null);
+    }
+  };
 
   // Loading Skeleton State
   if (loading) {
@@ -184,7 +258,10 @@ export default function Dashboard() {
           </div>
 
           {/* Overdue Card */}
-          <div className="bg-[#12151c] border border-white/5 rounded-2xl p-5 hover:border-red-500/20 transition-all group relative overflow-hidden">
+          <div
+            onClick={handleOpenOverdueModal}
+            className="bg-[#12151c] border border-white/5 rounded-2xl p-5 hover:border-red-500/20 transition-all group relative overflow-hidden cursor-pointer"
+          >
             <div className="absolute top-0 right-0 w-24 h-24 bg-red-500/5 rounded-full blur-2xl -mr-6 -mt-6"></div>
             <div className="flex justify-between items-start">
               <div>
@@ -451,6 +528,99 @@ export default function Dashboard() {
             </div>
           </div>
         </div>
+
+        <Modal
+          isOpen={isOverdueModalOpen}
+          onClose={() => setIsOverdueModalOpen(false)}
+          title="Overdue Tasks"
+          maxWidth="max-w-2xl"
+        >
+          <div className="space-y-4 text-white">
+            {overdueLoading ? (
+              <div className="space-y-3">
+                {[...Array(3)].map((_, i) => (
+                  <div
+                    key={i}
+                    className="h-20 bg-zinc-800/40 rounded-xl animate-pulse border border-white/5"
+                  ></div>
+                ))}
+              </div>
+            ) : overdueTasksList.length === 0 ? (
+              <div className="text-center py-10 text-zinc-400 space-y-2">
+                <div className="text-4xl">🎉</div>
+                <p className="font-semibold text-lg text-white">No Overdue Tasks!</p>
+                <p className="text-sm text-zinc-500">
+                  You've got everything completed or on track. Keep up the excellent work!
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1 scrollbar-hide">
+                {overdueTasksList.map((task: any) => (
+                  <div
+                    key={task._id}
+                    className="bg-[#181b24] border border-white/5 hover:border-red-500/30 transition-all rounded-xl p-4 flex flex-col sm:flex-row justify-between sm:items-center gap-3"
+                  >
+                    <div className="space-y-1.5 font-sans">
+                      <h4 className="font-semibold text-white text-sm sm:text-base">
+                        {task.name}
+                      </h4>
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+                        {task.project?.name && (
+                          <span className="flex items-center gap-1 bg-white/[0.03] border border-white/5 px-2 py-0.5 rounded-md">
+                            <Briefcase size={12} className="text-zinc-500" />
+                            {task.project.name}
+                          </span>
+                        )}
+                        {task.assignedTo?.name && (
+                          <span className="flex items-center gap-1 bg-white/[0.03] border border-white/5 px-2 py-0.5 rounded-md">
+                            <UserCheck size={12} className="text-zinc-500" />
+                            {task.assignedTo.name}
+                          </span>
+                        )}
+                        {task.dueDate && (
+                          <span className="flex items-center gap-1 text-red-400 bg-red-500/10 border border-red-500/20 px-2 py-0.5 rounded-md">
+                            <Clock size={12} />
+                            {new Date(task.dueDate).toLocaleDateString(undefined, {
+                              month: "short",
+                              day: "numeric",
+                              year: "numeric",
+                            })}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide uppercase border ${priorityColors[task.priority] ||
+                          "bg-zinc-500/10 text-zinc-400 border-zinc-500/20"
+                          }`}
+                      >
+                        {task.priority}
+                      </div>
+                      <button
+                        onClick={() => handleMarkComplete(task._id)}
+                        disabled={completingTaskId === task._id}
+                        className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-emerald-800 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg transition-colors border border-emerald-500/20 shadow-sm cursor-pointer"
+                      >
+                        {/* {completingTaskId === task._id ? (
+                          <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                        ) : (
+                          <CheckCircle2 size={13} />
+                        )} 
+                        <span className="whitespace-nowrap">Mark Complete</span> */}
+                        {completingTaskId === task._id ? (
+                          <span className="whitespace-nowrap">Completing...</span>
+                        ) : (
+                          <span className="whitespace-nowrap">Mark Complete</span>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </Modal>
       </section>
     );
   }
@@ -520,7 +690,10 @@ export default function Dashboard() {
           </div>
 
           {/* Overdue */}
-          <div className="bg-[#12151c] border border-white/5 rounded-2xl p-5 hover:border-red-500/20 transition-all group relative overflow-hidden">
+          <div
+            onClick={handleOpenOverdueModal}
+            className="bg-[#12151c] border border-white/5 rounded-2xl p-5 hover:border-red-500/20 transition-all group relative overflow-hidden cursor-pointer"
+          >
             <div className="absolute top-0 right-0 w-20 h-20 bg-red-500/5 rounded-full blur-2xl -mr-6 -mt-6"></div>
             <p className="text-xs text-zinc-400 font-medium tracking-wide uppercase">Overdue Tasks</p>
             <h3 className="text-2xl font-bold mt-2.5 text-red-400">{overview.overdueTasks || 0}</h3>
@@ -671,6 +844,93 @@ export default function Dashboard() {
             </div>
           </div>
         </div>
+
+        <Modal
+          isOpen={isOverdueModalOpen}
+          onClose={() => setIsOverdueModalOpen(false)}
+          title="Overdue Tasks"
+          maxWidth="max-w-2xl"
+        >
+          <div className="space-y-4 text-white">
+            {overdueLoading ? (
+              <div className="space-y-3">
+                {[...Array(3)].map((_, i) => (
+                  <div
+                    key={i}
+                    className="h-20 bg-zinc-800/40 rounded-xl animate-pulse border border-white/5"
+                  ></div>
+                ))}
+              </div>
+            ) : overdueTasksList.length === 0 ? (
+              <div className="text-center py-10 text-zinc-400 space-y-2">
+                <div className="text-4xl">🎉</div>
+                <p className="font-semibold text-lg text-white">No Overdue Tasks!</p>
+                <p className="text-sm text-zinc-500">
+                  You've got everything completed or on track. Keep up the excellent work!
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1 scrollbar-hide">
+                {overdueTasksList.map((task: any) => (
+                  <div
+                    key={task._id}
+                    className="bg-[#181b24] border border-white/5 hover:border-red-500/30 transition-all rounded-xl p-4 flex flex-col sm:flex-row justify-between sm:items-center gap-3"
+                  >
+                    <div className="space-y-1.5 font-sans">
+                      <h4 className="font-semibold text-white text-sm sm:text-base">
+                        {task.name}
+                      </h4>
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+                        {task.project?.name && (
+                          <span className="flex items-center gap-1 bg-white/[0.03] border border-white/5 px-2 py-0.5 rounded-md">
+                            <Briefcase size={12} className="text-zinc-500" />
+                            {task.project.name}
+                          </span>
+                        )}
+                        {task.assignedTo?.name && (
+                          <span className="flex items-center gap-1 bg-white/[0.03] border border-white/5 px-2 py-0.5 rounded-md">
+                            <UserCheck size={12} className="text-zinc-500" />
+                            {task.assignedTo.name}
+                          </span>
+                        )}
+                        {task.dueDate && (
+                          <span className="flex items-center gap-1 text-red-400 bg-red-500/10 border border-red-500/20 px-2 py-0.5 rounded-md">
+                            <Clock size={12} />
+                            {new Date(task.dueDate).toLocaleDateString(undefined, {
+                              month: "short",
+                              day: "numeric",
+                              year: "numeric",
+                            })}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide uppercase border ${priorityColors[task.priority] ||
+                          "bg-zinc-500/10 text-zinc-400 border-zinc-500/20"
+                          }`}
+                      >
+                        {task.priority}
+                      </div>
+                      <button
+                        onClick={() => handleMarkComplete(task._id)}
+                        disabled={completingTaskId === task._id}
+                        className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:bg-emerald-800 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg transition-colors border border-emerald-500/20 shadow-sm cursor-pointer"
+                      >
+                        {completingTaskId === task._id ? (
+                          <span className="whitespace-nowrap">Completing...</span>
+                        ) : (
+                          <span className="whitespace-nowrap">Mark Complete</span>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </Modal>
       </section>
     );
   }
