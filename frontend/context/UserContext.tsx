@@ -54,9 +54,11 @@ interface UserStore {
   users: User[];
   totalUsers: number;
   currentUser: User | null;
+  selectorUsers: User[];
 
   createUser: (formData: CreateUserData) => Promise<any>;
   getUsers: (params?: Record<string, any>) => Promise<any>;
+  getUsersForSelect: (search?: string) => Promise<User[]>;
   getUser: (userId: string) => Promise<any>;
   getUserTasks: (userId: string) => Promise<any>;
   updateUser: (
@@ -75,6 +77,7 @@ export const useUserStore = create<UserStore>((set, get) => ({
   users: [],
   totalUsers: 0,
   currentUser: null,
+  selectorUsers: [],
 
   // CREATE USER
   createUser: async (formData) => {
@@ -151,6 +154,37 @@ export const useUserStore = create<UserStore>((set, get) => ({
       throw error;
     } finally {
       get().setUserLoading(false);
+    }
+  },
+
+  // GET USERS FOR SELECT
+  getUsersForSelect: async (search = "") => {
+    try {
+      const myCustomerId = useAuthStore.getState().myCustomerId;
+      const { data } = await axios.get(
+        `${get().backendUrl}/api/user/frontend/list`,
+        {
+          params: {
+            search,
+            page: 1,
+            limit: 20,
+            isDeleted: false,
+            sortBy: "name",
+            order: "asc",
+            ...(myCustomerId && { customerId: myCustomerId }),
+          },
+          withCredentials: true,
+        }
+      );
+
+      const usersList = data.data || [];
+      set({ selectorUsers: usersList });
+      return usersList;
+    } catch (error: any) {
+      toast.error(
+        error.response?.data?.message || "Failed to fetch users"
+      );
+      throw error;
     }
   },
 

@@ -3,17 +3,16 @@
 import React, { useState, useEffect } from "react";
 import { useProjectStore } from "@/context/ProjectContext";
 import { useClientStore } from "@/context/ClientContext";
+import SearchableClientSelect from "./SearchableClientSelect";
 
 export default function EditProject({ projectId, onClose }: { projectId: string; onClose: () => void }) {
   const { projects, updateProject, projectLoading, getProjects } = useProjectStore();
-  const { clients, getClients } = useClientStore();
+  const { getClientsForSelect } = useClientStore();
 
   const projectToEdit = projects.find((p) => p._id === projectId);
 
   useEffect(() => {
-    if (clients.length === 0) {
-      getClients();
-    }
+    getClientsForSelect();
   }, []);
 
   const [formData, setFormData] = useState({
@@ -23,7 +22,7 @@ export default function EditProject({ projectId, onClose }: { projectId: string;
     status: projectToEdit?.status || "active",
     startDate: projectToEdit?.startDate ? new Date(projectToEdit.startDate).toISOString().split("T")[0] : "",
     endDate: projectToEdit?.endDate ? new Date(projectToEdit.endDate).toISOString().split("T")[0] : "",
-    client: typeof projectToEdit?.client === "object" ? projectToEdit.client?._id : (projectToEdit?.client || ""),
+    client: typeof projectToEdit?.client === "object" ? (projectToEdit.client?._id || "") : (projectToEdit?.client || ""),
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -49,12 +48,12 @@ export default function EditProject({ projectId, onClose }: { projectId: string;
   };
 
   const inputClass =
-    "w-full px-4 py-3 border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition placeholder:text-white/30 focus:border-white/20 disabled:opacity-70";
+    "w-full px-4 py-3 border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition placeholder:text-white/30 focus:border-white/20 disabled:opacity-70 text-sm";
 
   if (!projectToEdit) return <p className="text-zinc-400">Project not found.</p>;
 
   return (
-    <form onSubmit={handleUpdate} className="space-y-4 mt-4">
+    <form onSubmit={handleUpdate} className="space-y-4 mt-4 text-white">
       <div>
         <label className="block text-sm text-white/60 mb-2">Project Name <span className="text-red-500">*</span></label>
         <input
@@ -126,28 +125,32 @@ export default function EditProject({ projectId, onClose }: { projectId: string;
       </div>
       <div>
         <label className="block text-sm text-white/60 mb-2">Client <span className="text-red-500">*</span></label>
-        <select name="client" value={formData.client} onChange={handleChange} required className={inputClass}>
-          <option value="" className="bg-[#12151c]">Select</option>
-          {clients.map((client) => (
-            <option key={client._id} value={client._id} className="bg-[#12151c]">
-              {client.name}
-            </option>
-          ))}
-        </select>
+        <SearchableClientSelect
+          value={formData.client}
+          onChange={(clientId) =>
+            setFormData((prev) => ({
+              ...prev,
+              client: clientId,
+            }))
+          }
+          className="py-3 text-sm h-[46px]"
+          initialClient={projectToEdit?.client}
+          placeholder="Search client..."
+        />
       </div>
 
       <div className="flex gap-3 mt-8 pt-4">
         <button
           type="button"
           onClick={onClose}
-          className="w-full px-6 py-3 rounded-xl border border-white/10 hover:bg-white/5 transition cursor-pointer text-white"
+          className="w-full px-6 py-3 rounded-xl border border-white/10 hover:bg-white/5 transition cursor-pointer text-white text-sm"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={projectLoading}
-          className="w-full px-6 py-3 rounded-xl bg-white text-black font-semibold hover:bg-white/90 transition cursor-pointer disabled:opacity-70"
+          className="w-full px-6 py-3 rounded-xl bg-white text-black font-semibold hover:bg-white/90 transition cursor-pointer disabled:opacity-70 text-sm"
         >
           {projectLoading ? "Saving..." : "Save Changes"}
         </button>

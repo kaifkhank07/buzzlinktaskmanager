@@ -161,7 +161,7 @@ export default function ListClient() {
         </div>
       ) : (
         <div className="p-4 sm:p-6">
-          <div className="overflow-x-auto border border-white/10 rounded-xl bg-white/[0.02]">
+          <div className="overflow-x-auto scrollbar-hide border border-white/10 rounded-xl bg-white/[0.02]">
             <table className="w-full text-left text-sm text-zinc-400">
               <thead className="bg-white/5 text-white uppercase text-xs">
                 <tr>
@@ -175,10 +175,10 @@ export default function ListClient() {
               <tbody className="divide-y divide-white/5">
                 {clients.map((client) => (
                   <tr key={client._id} className="hover:bg-white/[0.02] transition">
-                    <td className="px-6 py-4 font-medium text-white">{client.name}</td>
-                    <td className="px-6 py-4">{client.contactPerson?.name || "N/A"}</td>
-                    <td className="px-6 py-4">{client.email}</td>
-                    <td className="px-6 py-4">{client.phone || "N/A"}</td>
+                    <td className="px-6 py-4 font-medium text-white whitespace-nowrap">{client.name}</td>
+                    <td className="px-6 py-4 whitespace-nowrap">{client.contactPerson?.name || "N/A"}</td>
+                    <td className="px-6 py-4 whitespace-nowrap">{client.email}</td>
+                    <td className="px-6 py-4 whitespace-nowrap">{client.phone || "N/A"}</td>
                     <td className="px-6 py-4 text-center">
                       <div className="flex items-center justify-center gap-2">
                         <button

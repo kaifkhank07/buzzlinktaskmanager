@@ -164,11 +164,12 @@ export default function ListUser() {
       ) : (
         // <div className="p-6">
         <div className="p-4 sm:p-6">
-          <div className="overflow-x-auto border border-white/10 rounded-xl bg-white/[0.02]">
+          <div className="overflow-x-auto scrollbar-hide border border-white/10 rounded-xl bg-white/[0.02]">
             <table className="w-full text-left text-sm text-zinc-400">
               <thead className="bg-white/5 text-white uppercase text-xs">
                 <tr>
-                  <th className="px-6 py-4 rounded-tl-xl">Name</th>
+                  <th className="px-6 py-4 rounded-tl-xl">ID</th>
+                  <th className="px-6 py-4">Name</th>
                   <th className="px-6 py-4">Email</th>
                   <th className="px-6 py-4">Type</th>
                   <th className="px-6 py-4">Role</th>
@@ -179,11 +180,12 @@ export default function ListUser() {
               <tbody className="divide-y divide-white/5">
                 {users.map((user) => (
                   <tr key={user._id} className="hover:bg-white/[0.02] transition">
-                    <td className="px-6 py-4 font-medium text-white">{user.name}</td>
-                    <td className="px-6 py-4">{user.email}</td>
-                    <td className="px-6 py-4 capitalize">{user.type}</td>
-                    <td className="px-6 py-4">{user.role?.name || "N/A"}</td>
-                    <td className="px-6 py-4">{user.phone || "N/A"}</td>
+                    <td className="px-6 py-4 font-medium text-white whitespace-nowrap">{user.userId}</td>
+                    <td className="px-6 py-4 font-medium text-white whitespace-nowrap">{user.name}</td>
+                    <td className="px-6 py-4 whitespace-nowrap">{user.email}</td>
+                    <td className="px-6 py-4 whitespace-nowrap capitalize">{user.type}</td>
+                    <td className="px-6 py-4 whitespace-nowrap">{user.role?.name || "N/A"}</td>
+                    <td className="px-6 py-4 whitespace-nowrap">{user.phone || "N/A"}</td>
                     <td className="px-6 py-4 text-center">
                       <div className="flex items-center justify-center gap-2">
                         <button

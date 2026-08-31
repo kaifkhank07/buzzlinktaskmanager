@@ -11,16 +11,18 @@ import ConfirmModal from "@/components/Dashboard/Utils/ConfirmModal";
 import TaskDialog from "./TaskDialog";
 import TaskDetailModal from "./TaskDetailModal";
 import { Task } from "@/context/TaskContext";
-import { Eye, Edit, Trash2, RefreshCcw, MessageSquare } from "lucide-react";
+import { Eye, Edit, Trash2, RefreshCcw, MessageSquare, ChevronLeft, ChevronRight } from "lucide-react";
+import SearchableUserSelect from "./SearchableUserSelect";
+import SearchableProjectSelect from "./SearchableProjectSelect";
 
 interface ListTaskProps {
   refreshKey?: number;
 }
 
 export default function ListTask({ refreshKey }: ListTaskProps) {
-  const { tasks, getTasks, taskLoading, deleteTask } = useTaskStore();
-  const { projects, getProjects } = useProjectStore();
-  const { users, getUsers } = useUserStore();
+  const { tasks, getTasks, taskLoading, deleteTask, setTaskFilters, totalTasks } = useTaskStore();
+  const { projects, getProjects, getProjectsForSelect } = useProjectStore();
+  const { users, getUsers, getUsersForSelect } = useUserStore();
 
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [selectedDetailTask, setSelectedDetailTask] = useState<Task | null>(null);
@@ -28,6 +30,11 @@ export default function ListTask({ refreshKey }: ListTaskProps) {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [modalType, setModalType] = useState<"status" | "comments" | null>(null);
+
+  // Pagination
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const totalPages = Math.ceil(totalTasks / limit);
 
   // Filters
   const [search, setSearch] = useState("");
@@ -40,12 +47,19 @@ export default function ListTask({ refreshKey }: ListTaskProps) {
     setSelectedProject("");
     setSelectedUser("");
     setSelectedPriority("");
+    setPage(1);
   };
 
   useEffect(() => {
     if (projects.length === 0) getProjects();
     if (users.length === 0) getUsers();
+    getProjectsForSelect();
+    getUsersForSelect();
   }, []);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, selectedProject, selectedPriority, selectedUser]);
 
   useEffect(() => {
     // Delay fetching slightly to allow typing if searching
@@ -53,24 +67,29 @@ export default function ListTask({ refreshKey }: ListTaskProps) {
       fetchFilteredTasks();
     }, 300);
     return () => clearTimeout(timeout);
-  }, [search, selectedProject, selectedPriority, refreshKey]);
+  }, [search, selectedProject, selectedPriority, selectedUser, page, limit, refreshKey]);
 
   const fetchFilteredTasks = () => {
     getTasks({
       search,
       project: selectedProject,
       priority: selectedPriority,
+      assignedTo: selectedUser,
+      page,
+      limit,
     });
   };
 
-  const filteredTasks = tasks.filter((task) => {
-    if (selectedUser) {
-      if (typeof task.assignedTo === "object" && task.assignedTo?._id !== selectedUser) return false;
-      if (typeof task.assignedTo === "string" && task.assignedTo !== selectedUser) return false;
-      if (!task.assignedTo) return false;
-    }
-    return true;
-  });
+  useEffect(() => {
+    setTaskFilters({
+      search,
+      project: selectedProject,
+      priority: selectedPriority,
+      assignedTo: selectedUser,
+    });
+  }, [search, selectedProject, selectedPriority, selectedUser, setTaskFilters]);
+
+  const filteredTasks = tasks;
 
   const priorityColors = {
     low: "bg-blue-500/10 text-blue-500 border-blue-500/20",
@@ -111,16 +130,12 @@ export default function ListTask({ refreshKey }: ListTaskProps) {
             <label className="block text-xs text-zinc-400 mb-1">
               Project
             </label>
-            <select
+            <SearchableProjectSelect
               value={selectedProject}
-              onChange={(e) => setSelectedProject(e.target.value)}
-              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
-            >
-              <option value="" className="bg-[#12151c]">All Projects</option>
-              {projects.map((p) => (
-                <option key={p._id} value={p._id} className="bg-[#12151c]">{p.name}</option>
-              ))}
-            </select>
+              onChange={setSelectedProject}
+              className="py-2.5 sm:py-2 text-sm h-11 sm:h-10"
+              placeholder="All Projects"
+            />
           </div>
 
           {/* Assigned User */}
@@ -128,16 +143,12 @@ export default function ListTask({ refreshKey }: ListTaskProps) {
             <label className="block text-xs text-zinc-400 mb-1">
               Assigned User
             </label>
-            <select
+            <SearchableUserSelect
               value={selectedUser}
-              onChange={(e) => setSelectedUser(e.target.value)}
-              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
-            >
-              <option value="" className="bg-[#12151c]">All Users</option>
-              {users.map((u) => (
-                <option key={u._id} value={u._id} className="bg-[#12151c]">{u.name}</option>
-              ))}
-            </select>
+              onChange={setSelectedUser}
+              className="py-2.5 sm:py-2 text-sm h-11 sm:h-10"
+              placeholder="All Users"
+            />
           </div>
 
           {/* Priority */}
@@ -179,7 +190,7 @@ export default function ListTask({ refreshKey }: ListTaskProps) {
         </div>
       ) : (
         <div className="p-4 sm:p-6">
-          <div className="overflow-x-auto border border-white/10 rounded-xl bg-white/[0.02]">
+          <div className="overflow-x-auto scrollbar-hide border border-white/10 rounded-xl bg-white/[0.02]">
             <table className="w-full text-left text-sm text-zinc-400">
               <thead className="bg-white/5 text-white uppercase text-xs">
                 <tr>
@@ -207,20 +218,20 @@ export default function ListTask({ refreshKey }: ListTaskProps) {
                     <td className="px-6 py-4 text-zinc-300">
                       {typeof task.project === "object" && task.project ? task.project.name : "N/A"}
                     </td>
-                    <td className="px-6 py-4 text-zinc-300">
+                    <td className="px-6 py-4 text-zinc-300 whitespace-nowrap">
                       {typeof task.assignedTo === "object" && task.assignedTo ? task.assignedTo.name : "Unassigned"}
                     </td>
-                    <td className="px-6 py-4">
-                      <span className={`px-2.5 py-1 rounded text-xs capitalize border ${priorityColors[task.priority]}`}>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className={`px-2.5 py-1 rounded text-xs capitalize ${priorityColors[task.priority]}`}>
                         {task.priority}
                       </span>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4 whitespace-nowrap">
                       <span className={`px-2.5 py-1 rounded text-xs capitalize ${statusColors[task.status]}`}>
                         {task.status.replace("-", " ")}
                       </span>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4 whitespace-nowrap">
                       {task.dueDate ? new Date(task.dueDate).toLocaleDateString() : "N/A"}
                     </td>
                     <td className="px-6 py-4 text-center">
@@ -293,6 +304,39 @@ export default function ListTask({ refreshKey }: ListTaskProps) {
               </tbody>
             </table>
           </div>
+
+          {/* PAGINATION CONTROLS */}
+          {totalTasks > 0 && (
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 px-2">
+              <span className="text-sm text-zinc-400">
+                Showing {Math.min((page - 1) * limit + 1, totalTasks)} - {Math.min(page * limit, totalTasks)} of {totalTasks} tasks
+              </span>
+
+              <div className="flex items-center gap-3">
+                <button
+                  disabled={page === 1 || taskLoading}
+                  onClick={() => setPage((prev) => prev - 1)}
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-sm font-semibold text-zinc-300 hover:text-white disabled:opacity-40 transition cursor-pointer"
+                >
+                  <ChevronLeft size={16} />
+                  <span>Previous</span>
+                </button>
+
+                <span className="text-sm text-zinc-400">
+                  Page {page} of {totalPages}
+                </span>
+
+                <button
+                  disabled={page === totalPages || taskLoading}
+                  onClick={() => setPage((prev) => prev + 1)}
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-sm font-semibold text-zinc-300 hover:text-white disabled:opacity-40 transition cursor-pointer"
+                >
+                  <span>Next</span>
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

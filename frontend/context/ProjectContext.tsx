@@ -51,13 +51,14 @@ interface ProjectStore {
 
   projects: Project[];
   totalProjects: number;
-
   myProjects: Project[];
   totalMyProjects: number;
   currentProject: Project | null;
+  selectorProjects: Project[];
 
   createProject: (formData: CreateProjectData) => Promise<any>;
   getProjects: (params?: Record<string, any>) => Promise<any>;
+  getProjectsForSelect: (search?: string) => Promise<Project[]>;
   getProject: (projectId: string) => Promise<any>;
   getProjectTasks: (projectId: string) => Promise<any>;
   updateProject: (
@@ -80,6 +81,7 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
   myProjects: [],
   totalMyProjects: 0,
   currentProject: null,
+  selectorProjects: [],
 
   // CREATE PROJECT
   createProject: async (formData) => {
@@ -156,6 +158,37 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
       throw error;
     } finally {
       get().setProjectLoading(false);
+    }
+  },
+
+  // GET PROJECTS FOR SELECT
+  getProjectsForSelect: async (search = "") => {
+    try {
+      const myCustomerId = useAuthStore.getState().myCustomerId;
+      const { data } = await axios.get(
+        `${get().backendUrl}/api/project/frontend/list`,
+        {
+          params: {
+            search,
+            page: 1,
+            limit: 20,
+            isDeleted: false,
+            sortBy: "name",
+            order: "asc",
+            ...(myCustomerId && { customerId: myCustomerId }),
+          },
+          withCredentials: true,
+        }
+      );
+
+      const projectsList = data.data || [];
+      set({ selectorProjects: projectsList });
+      return projectsList;
+    } catch (error: any) {
+      toast.error(
+        error.response?.data?.message || "Failed to fetch projects"
+      );
+      throw error;
     }
   },
 

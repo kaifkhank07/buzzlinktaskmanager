@@ -3,15 +3,14 @@
 import React, { useState, useEffect } from "react";
 import { useProjectStore } from "@/context/ProjectContext";
 import { useClientStore } from "@/context/ClientContext";
+import SearchableClientSelect from "./SearchableClientSelect";
 
 export default function CreateProject({ onClose }: { onClose: () => void }) {
   const { createProject, projectLoading, getProjects } = useProjectStore();
-  const { clients, getClients } = useClientStore();
+  const { getClientsForSelect } = useClientStore();
 
   useEffect(() => {
-    if (clients.length === 0) {
-      getClients();
-    }
+    getClientsForSelect();
   }, []);
 
   const [formData, setFormData] = useState({
@@ -47,10 +46,10 @@ export default function CreateProject({ onClose }: { onClose: () => void }) {
   };
 
   const inputClass =
-    "w-full px-4 py-3 border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition placeholder:text-white/30 focus:border-white/20 disabled:opacity-70";
+    "w-full px-4 py-3 border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition placeholder:text-white/30 focus:border-white/20 disabled:opacity-70 text-sm";
 
   return (
-    <form onSubmit={handleCreate} className="space-y-4 mt-4">
+    <form onSubmit={handleCreate} className="space-y-4 mt-4 text-white">
       <div>
         <label className="block text-sm text-white/60 mb-2">Project Name <span className="text-red-500">*</span></label>
         <input
@@ -122,28 +121,31 @@ export default function CreateProject({ onClose }: { onClose: () => void }) {
       </div>
       <div>
         <label className="block text-sm text-white/60 mb-2">Client <span className="text-red-500">*</span></label>
-        <select name="client" value={formData.client} onChange={handleChange} required className={inputClass}>
-          <option value="" className="bg-[#12151c]">Select</option>
-          {clients.map((client) => (
-            <option key={client._id} value={client._id} className="bg-[#12151c]">
-              {client.name}
-            </option>
-          ))}
-        </select>
+        <SearchableClientSelect
+          value={formData.client}
+          onChange={(clientId) =>
+            setFormData((prev) => ({
+              ...prev,
+              client: clientId,
+            }))
+          }
+          className="py-3 text-sm h-[46px]"
+          placeholder="Search client..."
+        />
       </div>
 
       <div className="flex gap-3 mt-8 pt-4">
         <button
           type="button"
           onClick={onClose}
-          className="w-full px-6 py-3 rounded-xl border border-white/10 hover:bg-white/5 transition cursor-pointer text-white"
+          className="w-full px-6 py-3 rounded-xl border border-white/10 hover:bg-white/5 transition cursor-pointer text-white text-sm"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={projectLoading}
-          className="w-full px-6 py-3 rounded-xl bg-white text-black font-semibold hover:bg-white/90 transition cursor-pointer disabled:opacity-70"
+          className="w-full px-6 py-3 rounded-xl bg-white text-black font-semibold hover:bg-white/90 transition cursor-pointer disabled:opacity-70 text-sm"
         >
           {projectLoading ? "Creating..." : "Create Project"}
         </button>

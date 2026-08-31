@@ -174,7 +174,7 @@ export default function ListProject() {
         </div>
       ) : (
         <div className="p-4 sm:p-6">
-          <div className="overflow-x-auto border border-white/10 rounded-xl bg-white/[0.02]">
+          <div className="overflow-x-auto scrollbar-hide border border-white/10 rounded-xl bg-white/[0.02]">
             <table className="w-full text-left text-sm text-zinc-400">
               <thead className="bg-white/5 text-white uppercase text-xs">
                 <tr>
@@ -188,9 +188,9 @@ export default function ListProject() {
               <tbody className="divide-y divide-white/5">
                 {projects.map((project) => (
                   <tr key={project._id} className="hover:bg-white/[0.02] transition">
-                    <td className="px-6 py-4 font-medium text-white">{project.name}</td>
-                    <td className="px-6 py-4 capitalize">{project.type}</td>
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4 font-medium text-white whitespace-nowrap">{project.name}</td>
+                    <td className="px-6 py-4 capitalize whitespace-nowrap">{project.type}</td>
+                    <td className="px-6 py-4 whitespace-nowrap">
                       <span className={`px-2 py-1 rounded text-xs capitalize ${
                         project.status === "active" ? "bg-green-500/10 text-green-500" :
                         project.status === "on-hold" ? "bg-amber-500/10 text-amber-500" :
@@ -199,7 +199,7 @@ export default function ListProject() {
                         {project.status.replace("-", " ")}
                       </span>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4 whitespace-nowrap">
                       {typeof project.client === "object" && project.client ? project.client.name : "N/A"}
                     </td>
                     <td className="px-6 py-4 text-center">

@@ -6,6 +6,7 @@ import {
     adminUpdateProject,
     adminDeleteProject,
     adminRestoreProject,
+    adminPurgeDeletedProjects,
     frontendCreateProject,
     frontendGetProjects,
     frontendGetProjectById,
@@ -32,6 +33,7 @@ router.get("/admin/details/:id/tasks", authenticate, authorizeSuperAdmin, fronte
 router.put("/admin/details/:id", authenticate, authorizeSuperAdmin, validate(updateProjectSchema), adminUpdateProject);
 router.delete("/admin/details/:id", authenticate, authorizeSuperAdmin, adminDeleteProject);
 router.patch("/admin/restore/:id", authenticate, authorizeSuperAdmin, adminRestoreProject);
+router.delete("/admin/purge-deleted", authenticate, authorizeSuperAdmin, adminPurgeDeletedProjects);
 
 // Frontend routes
 router.post("/frontend/create", authenticate, validate(createProjectSchema), frontendCreateProject);

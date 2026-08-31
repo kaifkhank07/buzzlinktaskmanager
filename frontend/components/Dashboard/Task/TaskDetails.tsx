@@ -118,6 +118,13 @@ export default function TaskDetails({ taskId }: { taskId: string }) {
                   <span>Assigned to {currentTask.assignedTo.name}</span>
                 </div>
               )}
+
+              {currentTask.reviewBy && typeof currentTask.reviewBy === "object" && (
+                <div className="flex items-center gap-1.5 text-emerald-300">
+                  <UserIcon size={16} />
+                  <span>Review by {currentTask.reviewBy.name}</span>
+                </div>
+              )}
             </div>
           </div>
 

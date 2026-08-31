@@ -4,15 +4,17 @@ import React, { useState, useEffect } from "react";
 import { useTaskStore } from "@/context/TaskContext";
 import { useProjectStore } from "@/context/ProjectContext";
 import { useUserStore } from "@/context/UserContext";
+import SearchableUserSelect from "./SearchableUserSelect";
+import SearchableProjectSelect from "./SearchableProjectSelect";
 
 export default function CreateTask({ onClose }: { onClose: () => void }) {
-  const { createTask, taskLoading, getTasks } = useTaskStore();
-  const { projects, getProjects } = useProjectStore();
-  const { users, getUsers } = useUserStore();
+  const { createTask, taskLoading } = useTaskStore();
+  const { getProjectsForSelect } = useProjectStore();
+  const { getUsersForSelect } = useUserStore();
 
   useEffect(() => {
-    if (projects.length === 0) getProjects();
-    if (users.length === 0) getUsers();
+    getProjectsForSelect();
+    getUsersForSelect();
   }, []);
 
   const [formData, setFormData] = useState({
@@ -23,6 +25,7 @@ export default function CreateTask({ onClose }: { onClose: () => void }) {
     dueDate: "",
     project: "",
     assignedTo: "",
+    reviewBy: "",
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -39,11 +42,9 @@ export default function CreateTask({ onClose }: { onClose: () => void }) {
       const payload: any = { ...formData };
       if (!payload.project) delete payload.project;
       if (!payload.assignedTo) delete payload.assignedTo;
+      if (!payload.reviewBy) delete payload.reviewBy;
 
       await createTask(payload);
-      // Don't call getTasks without the current filter params. 
-      // Rely on the parent ListTask to refresh or optimism if needed.
-      // We will re-fetch in ListTask when modal closes.
       onClose();
     } catch (error) {
       console.error(error);
@@ -51,10 +52,10 @@ export default function CreateTask({ onClose }: { onClose: () => void }) {
   };
 
   const inputClass =
-    "w-full px-4 py-3 border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition placeholder:text-white/30 focus:border-white/20 disabled:opacity-70";
+    "w-full px-4 py-3 border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition placeholder:text-white/30 focus:border-white/20 disabled:opacity-70 text-sm";
 
   return (
-    <form onSubmit={handleCreate} className="space-y-4 mt-4">
+    <form onSubmit={handleCreate} className="space-y-4 mt-4 text-white">
       <div>
         <label className="block text-sm text-white/60 mb-2">Task Name <span className="text-red-500">*</span></label>
         <input
@@ -100,40 +101,62 @@ export default function CreateTask({ onClose }: { onClose: () => void }) {
         </div>
       </div>
 
-      <div>
-        <label className="block text-sm text-white/60 mb-2">Due Date</label>
-        <input
-          type="date"
-          name="dueDate"
-          value={formData.dueDate}
-          onChange={handleChange}
-          className={inputClass}
-          style={{ colorScheme: "dark" }}
-        />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm text-white/60 mb-2">Due Date</label>
+          <input
+            type="date"
+            name="dueDate"
+            value={formData.dueDate}
+            onChange={handleChange}
+            className={inputClass}
+            style={{ colorScheme: "dark" }}
+          />
+        </div>
+        <div>
+          <label className="block text-sm text-white/60 mb-2">Project</label>
+          <SearchableProjectSelect
+            value={formData.project}
+            onChange={(projectId) =>
+              setFormData((prev) => ({
+                ...prev,
+                project: projectId,
+              }))
+            }
+            className="py-3 text-sm h-[46px]"
+            placeholder="Search project..."
+          />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm text-white/60 mb-2">Project</label>
-          <select name="project" value={formData.project} onChange={handleChange} className={inputClass}>
-            <option value="" className="bg-[#12151c]">No Project</option>
-            {projects.map((proj) => (
-              <option key={proj._id} value={proj._id} className="bg-[#12151c]">
-                {proj.name}
-              </option>
-            ))}
-          </select>
+          <label className="block text-sm text-white/60 mb-2">Assigned User</label>
+          <SearchableUserSelect
+            value={formData.assignedTo}
+            onChange={(userId) =>
+              setFormData((prev) => ({
+                ...prev,
+                assignedTo: userId,
+              }))
+            }
+            className="py-3 text-sm h-[46px]"
+            placeholder="Search users..."
+          />
         </div>
         <div>
-          <label className="block text-sm text-white/60 mb-2">Assigned User</label>
-          <select name="assignedTo" value={formData.assignedTo} onChange={handleChange} className={inputClass}>
-            <option value="" className="bg-[#12151c]">Unassigned</option>
-            {users.map((user) => (
-              <option key={user._id} value={user._id} className="bg-[#12151c]">
-                {user.name} ({user.email})
-              </option>
-            ))}
-          </select>
+          <label className="block text-sm text-white/60 mb-2">Review By</label>
+          <SearchableUserSelect
+            value={formData.reviewBy}
+            onChange={(userId) =>
+              setFormData((prev) => ({
+                ...prev,
+                reviewBy: userId,
+              }))
+            }
+            className="py-3 text-sm h-[46px]"
+            placeholder="Search reviewer..."
+          />
         </div>
       </div>
 
@@ -141,14 +164,14 @@ export default function CreateTask({ onClose }: { onClose: () => void }) {
         <button
           type="button"
           onClick={onClose}
-          className="w-full px-6 py-3 rounded-xl border border-white/10 hover:bg-white/5 transition cursor-pointer text-white"
+          className="w-full px-6 py-3 rounded-xl border border-white/10 hover:bg-white/5 transition cursor-pointer text-white text-sm"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={taskLoading}
-          className="w-full px-6 py-3 rounded-xl bg-white text-black font-semibold hover:bg-white/90 transition cursor-pointer disabled:opacity-70"
+          className="w-full px-6 py-3 rounded-xl bg-white text-black font-semibold hover:bg-white/90 transition cursor-pointer disabled:opacity-70 text-sm"
         >
           {taskLoading ? "Creating..." : "Create Task"}
         </button>

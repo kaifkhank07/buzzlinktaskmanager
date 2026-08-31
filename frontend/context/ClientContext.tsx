@@ -48,9 +48,11 @@ interface ClientStore {
   clients: Client[];
   totalClients: number;
   currentClient: Client | null;
+  selectorClients: Client[];
 
   createClient: (formData: CreateClientData) => Promise<any>;
   getClients: (params?: Record<string, any>) => Promise<any>;
+  getClientsForSelect: (search?: string) => Promise<Client[]>;
   getClient: (clientId: string) => Promise<any>;
   getClientProjects: (clientId: string) => Promise<any>;
   updateClient: (
@@ -69,6 +71,7 @@ export const useClientStore = create<ClientStore>((set, get) => ({
   clients: [],
   totalClients: 0,
   currentClient: null,
+  selectorClients: [],
 
   // CREATE CLIENT
   createClient: async (formData) => {
@@ -145,6 +148,37 @@ export const useClientStore = create<ClientStore>((set, get) => ({
       throw error;
     } finally {
       get().setClientLoading(false);
+    }
+  },
+
+  // GET CLIENTS FOR SELECT
+  getClientsForSelect: async (search = "") => {
+    try {
+      const myCustomerId = useAuthStore.getState().myCustomerId;
+      const { data } = await axios.get(
+        `${get().backendUrl}/api/client/frontend/list`,
+        {
+          params: {
+            search,
+            page: 1,
+            limit: 20,
+            isDeleted: false,
+            sortBy: "name",
+            order: "asc",
+            ...(myCustomerId && { customer: myCustomerId }),
+          },
+          withCredentials: true,
+        }
+      );
+
+      const clientsList = data.data || [];
+      set({ selectorClients: clientsList });
+      return clientsList;
+    } catch (error: any) {
+      toast.error(
+        error.response?.data?.message || "Failed to fetch clients"
+      );
+      throw error;
     }
   },
 

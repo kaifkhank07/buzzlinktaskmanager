@@ -253,6 +253,24 @@ export const adminRestoreClient = async (req, res) => {
     }
 };
 
+// Permanently Delete All Soft-Deleted Clients
+export const adminPurgeDeletedClients = async (req, res) => {
+    try {
+        const result = await Client.deleteMany({ isDeleted: true });
+
+        res.json({
+            success: true,
+            message: `${result.deletedCount} deleted client(s) permanently removed.`,
+            deletedCount: result.deletedCount,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
 
 // ===========================
 // Frontend APIs (Admin/Employee)

@@ -156,6 +156,20 @@ export default function TaskDetailModal({
             </div>
           )}
 
+          {task.reviewBy && typeof task.reviewBy === "object" && (
+            <div className="flex items-center gap-3 text-zinc-300 text-sm">
+              <UserIcon size={16} className="text-zinc-400 shrink-0" />
+              <div>
+                <span className="text-zinc-500 text-xs block">
+                  Review By
+                </span>
+                <span className="font-medium text-white">
+                  {task.reviewBy.name}
+                </span>
+              </div>
+            </div>
+          )}
+
           {task.dueDate && (
             <div className="flex items-center gap-3 text-zinc-300 text-sm">
               <CalendarIcon size={16} className="text-zinc-400 shrink-0" />

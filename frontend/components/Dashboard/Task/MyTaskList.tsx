@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTaskStore } from "@/context/TaskContext";
 import Loading from "@/components/Dashboard/Utils/Loading";
-import { Eye, RefreshCcw } from "lucide-react";
+import { Eye, RefreshCcw, ChevronLeft, ChevronRight } from "lucide-react";
 import TaskDialog from "./TaskDialog";
 import TaskDetailModal from "./TaskDetailModal";
 import { Task } from "@/context/TaskContext";
@@ -15,12 +15,17 @@ interface MyTaskListProps {
 
 export default function MyTaskList({ refreshKey }: MyTaskListProps) {
   const router = useRouter();
-  const { myTasks, getMyTasks, taskLoading } = useTaskStore();
+  const { myTasks, getMyTasks, taskLoading, totalMyTasks } = useTaskStore();
 
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [selectedDetailTask, setSelectedDetailTask] = useState<Task | null>(null);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [modalType, setModalType] = useState<"status" | "comments" | null>(null);
+
+  // Pagination
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const totalPages = Math.ceil(totalMyTasks / limit);
 
   // Filters
   const [search, setSearch] = useState("");
@@ -37,7 +42,12 @@ export default function MyTaskList({ refreshKey }: MyTaskListProps) {
     setAssignedDate("");
     setSortBy("createdAt");
     setOrder("desc");
+    setPage(1);
   };
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, status, dueDate, assignedDate, sortBy, order]);
 
   useEffect(() => {
     // Delay fetching slightly to allow typing if searching
@@ -45,7 +55,7 @@ export default function MyTaskList({ refreshKey }: MyTaskListProps) {
       fetchTasks();
     }, 300);
     return () => clearTimeout(timeout);
-  }, [search, status, dueDate, assignedDate, sortBy, order, refreshKey]);
+  }, [search, status, dueDate, assignedDate, sortBy, order, page, limit, refreshKey]);
 
   const fetchTasks = () => {
     getMyTasks({
@@ -55,6 +65,8 @@ export default function MyTaskList({ refreshKey }: MyTaskListProps) {
       assignedDate,
       sortBy,
       order,
+      page,
+      limit,
     });
   };
 
@@ -162,7 +174,7 @@ export default function MyTaskList({ refreshKey }: MyTaskListProps) {
         <Loading />
       ) : (
         <div className="p-4 sm:p-6">
-          <div className="overflow-x-auto border border-white/10 rounded-xl bg-white/[0.02]">
+          <div className="overflow-x-auto scrollbar-hide border border-white/10 rounded-xl bg-white/[0.02]">
             <table className="w-full text-left text-sm text-zinc-400">
               <thead className="bg-white/5 text-white uppercase text-xs">
                 <tr>
@@ -189,12 +201,12 @@ export default function MyTaskList({ refreshKey }: MyTaskListProps) {
                     <td className="px-6 py-4">
                       {typeof task.project === "object" && task.project ? task.project.name : "N/A"}
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4 whitespace-nowrap">
                       <span className={`px-2 py-1 rounded text-xs capitalize ${priorityColors[task.priority]}`}>
                         {task.priority}
                       </span>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4 whitespace-nowrap">
                       <span className={`px-2 py-1 rounded text-xs capitalize ${task.status === "completed" ? "bg-green-500/10 text-green-500" :
                         task.status === "in-progress" ? "bg-blue-500/10 text-blue-500" :
                           task.status === "review" ? "bg-amber-500/10 text-amber-500" :
@@ -203,7 +215,7 @@ export default function MyTaskList({ refreshKey }: MyTaskListProps) {
                         {task.status.replace("-", " ")}
                       </span>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4 whitespace-nowrap">
                       {task.dueDate ? new Date(task.dueDate).toLocaleDateString() : "N/A"}
                     </td>
                     <td className="px-6 py-4 text-center">
@@ -250,6 +262,39 @@ export default function MyTaskList({ refreshKey }: MyTaskListProps) {
               </tbody>
             </table>
           </div>
+
+          {/* PAGINATION CONTROLS */}
+          {totalMyTasks > 0 && (
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 px-2">
+              <span className="text-sm text-zinc-400">
+                Showing {Math.min((page - 1) * limit + 1, totalMyTasks)} - {Math.min(page * limit, totalMyTasks)} of {totalMyTasks} tasks
+              </span>
+
+              <div className="flex items-center gap-3">
+                <button
+                  disabled={page === 1 || taskLoading}
+                  onClick={() => setPage((prev) => prev - 1)}
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-sm font-semibold text-zinc-300 hover:text-white disabled:opacity-40 transition cursor-pointer"
+                >
+                  <ChevronLeft size={16} />
+                  <span>Previous</span>
+                </button>
+
+                <span className="text-sm text-zinc-400">
+                  Page {page} of {totalPages}
+                </span>
+
+                <button
+                  disabled={page === totalPages || taskLoading}
+                  onClick={() => setPage((prev) => prev + 1)}
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-sm font-semibold text-zinc-300 hover:text-white disabled:opacity-40 transition cursor-pointer"
+                >
+                  <span>Next</span>
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

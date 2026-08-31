@@ -224,6 +224,24 @@ export const adminRestoreProject = async (req, res) => {
     }
 };
 
+// Permanently Delete All Soft-Deleted Projects
+export const adminPurgeDeletedProjects = async (req, res) => {
+    try {
+        const result = await Project.deleteMany({ isDeleted: true });
+
+        res.json({
+            success: true,
+            message: `${result.deletedCount} deleted project(s) permanently removed.`,
+            deletedCount: result.deletedCount,
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
 
 // ===========================
 // Frontend APIs (Admin/Employee)

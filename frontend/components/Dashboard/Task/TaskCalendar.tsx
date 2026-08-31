@@ -24,15 +24,17 @@ import {
   isToday,
 } from "date-fns";
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, User as UserIcon, Building2, Pencil, Trash2, RefreshCcw, MessageSquare } from "lucide-react";
+import SearchableUserSelect from "./SearchableUserSelect";
+import SearchableProjectSelect from "./SearchableProjectSelect";
 
 interface TaskCalendarProps {
   refreshKey?: number;
 }
 
 export default function TaskCalendar({ refreshKey }: TaskCalendarProps) {
-  const { tasks, getTasks, taskLoading, deleteTask } = useTaskStore();
-  const { projects, getProjects } = useProjectStore();
-  const { users, getUsers } = useUserStore();
+  const { tasks, getTasks, taskLoading, deleteTask, setTaskFilters } = useTaskStore();
+  const { projects, getProjects, getProjectsForSelect } = useProjectStore();
+  const { users, getUsers, getUsersForSelect } = useUserStore();
 
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
@@ -57,6 +59,8 @@ export default function TaskCalendar({ refreshKey }: TaskCalendarProps) {
   useEffect(() => {
     if (projects.length === 0) getProjects();
     if (users.length === 0) getUsers();
+    getProjectsForSelect();
+    getUsersForSelect();
   }, []);
 
   useEffect(() => {
@@ -73,8 +77,19 @@ export default function TaskCalendar({ refreshKey }: TaskCalendarProps) {
       search,
       project: selectedProject,
       priority: selectedPriority,
+      assignedTo: selectedUser,
+      pagination: false,
     });
   };
+
+  useEffect(() => {
+    setTaskFilters({
+      search,
+      project: selectedProject,
+      priority: selectedPriority,
+      assignedTo: selectedUser,
+    });
+  }, [search, selectedProject, selectedPriority, selectedUser, setTaskFilters]);
 
   const filteredTasks = tasks.filter((task) => {
     if (selectedUser) {
@@ -145,16 +160,12 @@ export default function TaskCalendar({ refreshKey }: TaskCalendarProps) {
             <label className="block text-xs text-zinc-400 mb-1">
               Project
             </label>
-            <select
+            <SearchableProjectSelect
               value={selectedProject}
-              onChange={(e) => setSelectedProject(e.target.value)}
-              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
-            >
-              <option value="" className="bg-[#12151c]">All Projects</option>
-              {projects.map((p) => (
-                <option key={p._id} value={p._id} className="bg-[#12151c]">{p.name}</option>
-              ))}
-            </select>
+              onChange={setSelectedProject}
+              className="py-2.5 sm:py-2 text-sm h-11 sm:h-10"
+              placeholder="All Projects"
+            />
           </div>
 
           {/* Assigned User */}
@@ -162,16 +173,12 @@ export default function TaskCalendar({ refreshKey }: TaskCalendarProps) {
             <label className="block text-xs text-zinc-400 mb-1">
               Assigned User
             </label>
-            <select
+            <SearchableUserSelect
               value={selectedUser}
-              onChange={(e) => setSelectedUser(e.target.value)}
-              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
-            >
-              <option value="" className="bg-[#12151c]">All Users</option>
-              {users.map((u) => (
-                <option key={u._id} value={u._id} className="bg-[#12151c]">{u.name}</option>
-              ))}
-            </select>
+              onChange={setSelectedUser}
+              className="py-2.5 sm:py-2 text-sm h-11 sm:h-10"
+              placeholder="All Users"
+            />
           </div>
 
           {/* Priority */}
@@ -269,10 +276,10 @@ export default function TaskCalendar({ refreshKey }: TaskCalendarProps) {
                     <div className="flex justify-between items-center mb-1">
                       <span
                         className={`text-xs font-semibold h-6 w-6 flex items-center justify-center rounded-full ${isCurrentDayToday
-                            ? "bg-white text-black font-bold"
-                            : isCurrentMonth
-                              ? "text-zinc-300"
-                              : "text-zinc-600"
+                          ? "bg-white text-black font-bold"
+                          : isCurrentMonth
+                            ? "text-zinc-300"
+                            : "text-zinc-600"
                           }`}
                       >
                         {format(day, "d")}

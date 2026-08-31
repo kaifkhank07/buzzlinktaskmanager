@@ -4,9 +4,10 @@ import React, { useState } from "react";
 import MyTaskList from "@/components/Dashboard/Task/MyTaskList";
 import MyTaskKanbanList from "@/components/Dashboard/Task/MyTaskKanbanList";
 import MyTaskCalendar from "@/components/Dashboard/Task/MyTaskCalendar";
+import MyReviewTaskList from "@/components/Dashboard/Task/MyReviewTaskList";
 
 export default function MyTasksPage() {
-  const [selectedView, setSelectedView] = useState<"kanban" | "table" | "calendar">("kanban");
+  const [selectedView, setSelectedView] = useState<"kanban" | "table" | "calendar" | "review">("kanban");
   const [refreshKey, setRefreshKey] = useState(0);
 
   return (
@@ -23,14 +24,27 @@ export default function MyTasksPage() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 px-6 pt-6">
         <div>
           <h2 className="text-2xl sm:text-3xl font-bold text-white">
-            My Tasks
+            {selectedView === "review" ? "Reviewed By Me" : "My Tasks"}
           </h2>
           <p className="text-sm sm:text-base text-zinc-400 mt-1">
-            View and manage tasks assigned specifically to you.
+            {selectedView === "review" 
+              ? "View and manage tasks assigned to you for review." 
+              : "View and manage tasks assigned specifically to you."}
           </p>
         </div>
 
         <div className="flex flex-wrap sm:flex-nowrap justify-between sm:justify-end items-center gap-3 w-full sm:w-auto">
+          <button
+            onClick={() => setSelectedView(selectedView === "review" ? "kanban" : "review")}
+            className={`flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 sm:py-2.5 font-semibold transition cursor-pointer h-11 sm:h-auto w-full sm:w-auto text-sm ${
+              selectedView === "review"
+                ? "bg-white text-black hover:bg-white/90"
+                : "border border-white/10 hover:bg-white/5 text-white"
+            }`}
+          >
+            <span>Review Tasks</span>
+          </button>
+
           <div className="flex items-end self-start sm:self-auto h-full w-full sm:w-auto">
             <div className="flex rounded-xl bg-white/[0.03] p-1 border border-white/10 w-full sm:w-auto h-11 sm:h-auto items-center">
               <button
@@ -78,6 +92,9 @@ export default function MyTasksPage() {
         )}
         {selectedView === "calendar" && (
           <MyTaskCalendar refreshKey={refreshKey} />
+        )}
+        {selectedView === "review" && (
+          <MyReviewTaskList refreshKey={refreshKey} />
         )}
       </div>
     </section>

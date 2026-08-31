@@ -32,7 +32,8 @@ export const createTaskSchema = z.object({
         assignedDate: optionalDate.optional(),
         completedDate: optionalDate.optional(),
         project: z.string(),
-        assignedTo: z.string().optional(),
+        assignedTo: z.string().optional().nullable().transform((val) => (val === "" ? undefined : val)),
+        reviewBy: z.string().optional().nullable().transform((val) => (val === "" ? undefined : val)),
     }),
 });
 
@@ -45,7 +46,8 @@ export const updateTaskSchema = z.object({
         assignedDate: optionalDate.optional(),
         completedDate: optionalDate.optional(),
         project: z.string().optional(),
-        assignedTo: z.string().optional(),
+        assignedTo: z.string().optional().nullable().transform((val) => (val === "" ? undefined : val)),
+        reviewBy: z.string().optional().nullable().transform((val) => (val === "" ? undefined : val)),
     }),
 });
 

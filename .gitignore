@@ -46,4 +46,5 @@ next-env.d.ts
 # vps credentials
 vps_credentials.txt
 
+backend/sample/
 frontend/public/assets/Videos/

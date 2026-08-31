@@ -51,6 +51,7 @@ const ListProject = () => {
     updateProject,
     deleteProject,
     restoreProject,
+    purgeDeletedProjects,
     getProjects,
   } = useContext(MyContext);
 
@@ -66,6 +67,7 @@ const ListProject = () => {
   const [openEdit, setOpenEdit] = useState(false);
   const [openDelete, setOpenDelete] = useState(false);
   const [openRestore, setOpenRestore] = useState(false);
+  const [openPurge, setOpenPurge] = useState(false);
 
   const [formData, setFormData] = useState(initialProject);
   const [editData, setEditData] = useState(initialProject);
@@ -174,6 +176,12 @@ const ListProject = () => {
     loadProjects();
   };
 
+  const handlePurge = async () => {
+    await purgeDeletedProjects();
+    setOpenPurge(false);
+    loadProjects();
+  };
+
   return (
     <Box>
       {/* Summary */}
@@ -228,12 +236,22 @@ const ListProject = () => {
           sx={{ maxWidth: 350 }}
         />
 
-        <Button
-          variant="contained"
-          onClick={() => setOpenCreate(true)}
-        >
-          New Project
-        </Button>
+        <Stack direction="row" spacing={1}>
+          <Button
+            variant="contained"
+            color="error"
+            onClick={() => setOpenPurge(true)}
+          >
+            Permanently Delete All
+          </Button>
+
+          <Button
+            variant="contained"
+            onClick={() => setOpenCreate(true)}
+          >
+            New Project
+          </Button>
+        </Stack>
       </Stack>
 
       {/* Table */}
@@ -746,6 +764,37 @@ const ListProject = () => {
             disabled={projectLoading}
           >
             {projectLoading ? "Restoring..." : "Restore"}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Purge All Deleted Dialog */}
+      <Dialog
+        open={openPurge}
+        onClose={() => setOpenPurge(false)}
+      >
+        <DialogTitle>Permanently Delete All</DialogTitle>
+
+        <DialogContent>
+          <Typography>
+            Are you sure you want to <strong>permanently delete all</strong> soft-deleted projects? This action cannot be undone.
+          </Typography>
+        </DialogContent>
+
+        <DialogActions>
+          <Button
+            onClick={() => setOpenPurge(false)}
+          >
+            Cancel
+          </Button>
+
+          <Button
+            color="error"
+            variant="contained"
+            onClick={handlePurge}
+            disabled={projectLoading}
+          >
+            {projectLoading ? "Deleting..." : "Delete All Permanently"}
           </Button>
         </DialogActions>
       </Dialog>

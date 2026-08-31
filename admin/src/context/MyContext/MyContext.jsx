@@ -482,6 +482,26 @@ export const MyContextProvider = ({ children }) => {
     }
   };
 
+  // Purge All Deleted Clients
+  const purgeDeletedClients = async () => {
+    try {
+      setClientLoading(true);
+
+      const { data } = await axios.delete(
+        `/api/client/admin/purge-deleted`
+      );
+
+      toast.success(data.message);
+
+      return data;
+    } catch (error) {
+      toast.error(error?.response?.data?.message || "Purge failed");
+      throw error;
+    } finally {
+      setClientLoading(false);
+    }
+  };
+
   // Create Project
   const createProject = async (formData) => {
     try {
@@ -582,6 +602,26 @@ export const MyContextProvider = ({ children }) => {
       return data;
     } catch (error) {
       toast.error(error?.response?.data?.message || "Restore failed");
+      throw error;
+    } finally {
+      setProjectLoading(false);
+    }
+  };
+
+  // Purge All Deleted Projects
+  const purgeDeletedProjects = async () => {
+    try {
+      setProjectLoading(true);
+
+      const { data } = await axios.delete(
+        `/api/project/admin/purge-deleted`
+      );
+
+      toast.success(data.message);
+
+      return data;
+    } catch (error) {
+      toast.error(error?.response?.data?.message || "Purge failed");
       throw error;
     } finally {
       setProjectLoading(false);
@@ -732,6 +772,26 @@ export const MyContextProvider = ({ children }) => {
         error?.response?.data?.message ||
         "Restore failed"
       );
+      throw error;
+    } finally {
+      setTaskLoading(false);
+    }
+  };
+
+  // Purge All Deleted Tasks
+  const purgeDeletedTasks = async () => {
+    try {
+      setTaskLoading(true);
+
+      const { data } = await axios.delete(
+        `/api/task/admin/purge-deleted`
+      );
+
+      toast.success(data.message);
+
+      return data;
+    } catch (error) {
+      toast.error(error?.response?.data?.message || "Purge failed");
       throw error;
     } finally {
       setTaskLoading(false);
@@ -1224,6 +1284,7 @@ export const MyContextProvider = ({ children }) => {
     updateClient,
     deleteClient,
     restoreClient,
+    purgeDeletedClients,
 
     // Projects
     projectLoading,
@@ -1234,6 +1295,7 @@ export const MyContextProvider = ({ children }) => {
     updateProject,
     deleteProject,
     restoreProject,
+    purgeDeletedProjects,
 
     // Tasks
     taskLoading,
@@ -1245,6 +1307,7 @@ export const MyContextProvider = ({ children }) => {
     updateTaskStatus,
     deleteTask,
     restoreTask,
+    purgeDeletedTasks,
 
     // Task Comments
     taskCommentLoading,

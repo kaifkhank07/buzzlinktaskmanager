@@ -38,6 +38,7 @@ const ListClient = () => {
     updateClient,
     deleteClient,
     restoreClient,
+    purgeDeletedClients,
     getClients,
   } = useContext(MyContext);
 
@@ -50,6 +51,7 @@ const ListClient = () => {
   const [deleteId, setDeleteId] = useState('');
   const [openDelete, setOpenDelete] = useState(false);
   const [openRestore, setOpenRestore] = useState(false);
+  const [openPurge, setOpenPurge] = useState(false);
 
   const [type, setType] = useState('');
   const [role, setRole] = useState('');
@@ -157,6 +159,12 @@ const ListClient = () => {
     });
   };
 
+  const handlePurge = async () => {
+    await purgeDeletedClients();
+    setOpenPurge(false);
+    getClients({ page, limit, search });
+  };
+
   return (
     <Box>
       {/* Summary */}
@@ -209,12 +217,22 @@ const ListClient = () => {
           sx={{ maxWidth: 350 }}
         />
 
-        <Button
-          variant="contained"
-          onClick={() => setOpenCreate(true)}
-        >
-          New Client
-        </Button>
+        <Stack direction="row" spacing={1}>
+          <Button
+            variant="contained"
+            color="error"
+            onClick={() => setOpenPurge(true)}
+          >
+            Permanently Delete All
+          </Button>
+
+          <Button
+            variant="contained"
+            onClick={() => setOpenCreate(true)}
+          >
+            New Client
+          </Button>
+        </Stack>
       </Stack>
 
       {/* Table */}
@@ -700,6 +718,37 @@ const ListClient = () => {
             disabled={clientLoading}
           >
             Restore
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Purge All Deleted Dialog */}
+      <Dialog
+        open={openPurge}
+        onClose={() => setOpenPurge(false)}
+      >
+        <DialogTitle>Permanently Delete All</DialogTitle>
+
+        <DialogContent>
+          <Typography>
+            Are you sure you want to <strong>permanently delete all</strong> soft-deleted clients? This action cannot be undone.
+          </Typography>
+        </DialogContent>
+
+        <DialogActions>
+          <Button
+            onClick={() => setOpenPurge(false)}
+          >
+            Cancel
+          </Button>
+
+          <Button
+            color="error"
+            variant="contained"
+            onClick={handlePurge}
+            disabled={clientLoading}
+          >
+            {clientLoading ? "Deleting..." : "Delete All Permanently"}
           </Button>
         </DialogActions>
       </Dialog>

@@ -137,6 +137,11 @@ const taskSchema = new mongoose.Schema(
             ref: "User",
         },
 
+        reviewBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+        },
+
         assignedDate: {
             type: Date,
             default: Date.now,

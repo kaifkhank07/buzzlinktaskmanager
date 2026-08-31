@@ -65,6 +65,7 @@ export default function MyTaskCalendar({ refreshKey }: MyTaskCalendarProps) {
       assignedDate,
       sortBy,
       order,
+      pagination: false,
     });
   };
 

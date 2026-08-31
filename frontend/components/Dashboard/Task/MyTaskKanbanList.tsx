@@ -79,6 +79,7 @@ export default function MyTaskKanbanList({ refreshKey }: MyTaskKanbanListProps) 
       assignedDate,
       sortBy,
       order,
+      pagination: false,
     });
   };
 

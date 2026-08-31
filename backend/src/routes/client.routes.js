@@ -6,6 +6,7 @@ import {
     adminUpdateClient,
     adminDeleteClient,
     adminRestoreClient,
+    adminPurgeDeletedClients,
     frontendCreateClient,
     frontendGetClients,
     frontendGetClientById,
@@ -31,6 +32,7 @@ router.get("/admin/details/:clientId/projects", authenticate, authorizeSuperAdmi
 router.put("/admin/details/:clientId", authenticate, authorizeSuperAdmin, validate(updateClientSchema), adminUpdateClient);
 router.delete("/admin/details/:clientId", authenticate, authorizeSuperAdmin, adminDeleteClient);
 router.patch("/admin/restore/:clientId", authenticate, authorizeSuperAdmin, adminRestoreClient);
+router.delete("/admin/purge-deleted", authenticate, authorizeSuperAdmin, adminPurgeDeletedClients);
 
 // Frontend routes
 router.post("/frontend/create", authenticate, validate(createClientSchema), frontendCreateClient);
