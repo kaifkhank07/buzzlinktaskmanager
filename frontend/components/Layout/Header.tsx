@@ -64,14 +64,14 @@ export default function Header() {
           {/* Desktop Nav */}
           <nav className="hidden md:block">
             <ul className="flex items-center gap-1 text-base text-white">
-              {/* <li>
+              <li>
                 <Link
-                  href="/pricing"
+                  href="/privacy-policy"
                   className="rounded-xl px-3 py-2 transition hover:text-blue-400"
                 >
-                  Pricing
+                  Privacy Policy
                 </Link>
-              </li> */}
+              </li>
 
               {/* Community Dropdown */}
               <li className="group relative">
@@ -164,14 +164,14 @@ export default function Header() {
         <div className="rounded-3xl border border-white/10 bg-zinc-900/95 p-4 shadow-2xl backdrop-blur-xl">
           <nav>
             <ul className="flex flex-col gap-2">
-              {/* <li>
+              <li>
                 <Link
-                  href="/pricing"
+                  href="/privacy-policy"
                   className="flex rounded-xl px-3 py-3 text-sm text-white transition hover:bg-white/5"
                 >
-                  Pricing
+                  Privacy Policy
                 </Link>
-              </li> */}
+              </li>
 
               {/* Mobile Community */}
               <li className="rounded-xl">
