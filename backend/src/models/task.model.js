@@ -178,6 +178,12 @@ const taskSchema = new mongoose.Schema(
             ref: "User",
             default: null,
         },
+
+        // Auto Priority
+        // autoPriority: {
+        //     type: Boolean,
+        //     default: false,
+        // },
     },
     {
         timestamps: true,

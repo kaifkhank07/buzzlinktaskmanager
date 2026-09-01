@@ -209,7 +209,7 @@ export default function Dashboard() {
               Hello, {profile.name}! 👋
             </h2>
             <p className="text-sm text-zinc-400 mt-1">
-              Workspace analytics overview for <span className="text-indigo-400 font-semibold">{profile.customer?.name || "Buzzlink Customer"}</span>
+              Workspace analytics overview for <span className="text-indigo-400 font-semibold">{profile.customer?.name || "Company Name"}</span>
             </p>
           </div>
           <div className="bg-[#12151c] border border-white/10 px-3.5 py-1.5 rounded-full text-xs font-semibold text-indigo-400 tracking-wider uppercase">

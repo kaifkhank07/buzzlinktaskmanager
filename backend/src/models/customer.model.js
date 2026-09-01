@@ -56,26 +56,29 @@ const customerSchema = new mongoose.Schema(
     }
 );
 
-
 customerSchema.pre("validate", async function () {
     if (!this.isNew || this.customerId) {
         return;
     }
 
-    try {
-        const counter = await Counter.findOneAndUpdate(
-            { name: "customer" },
-            { $inc: { seq: 1 } },
-            {
-                new: true,
-                upsert: true,
-            }
-        );
+    const counter = await Counter.findOneAndUpdate(
+        {
+            name: "customer",
+            customer: null,
+        },
+        {
+            $inc: {
+                seq: 1,
+            },
+        },
+        {
+            new: true,
+            upsert: true,
+            setDefaultsOnInsert: true,
+        }
+    );
 
-        this.customerId = `CSTMR${String(counter.seq).padStart(5, "0")}`;
-    } catch (error) {
-        throw error;
-    }
+    this.customerId = `CSTMR${String(counter.seq).padStart(5, "0")}`;
 });
 
 export default mongoose.model("Customer", customerSchema);

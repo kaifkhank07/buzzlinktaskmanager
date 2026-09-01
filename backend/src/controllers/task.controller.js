@@ -538,7 +538,11 @@ export const frontendGetTasks = async (req, res) => {
 
         if (overdue === "true") {
             filter.status = { $ne: "completed" };
-            filter.dueDate = { $lt: new Date() };
+            // filter.dueDate = { $lt: new Date() };
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            filter.dueDate = { $lt: today };
         }
 
         if (project) {
@@ -884,7 +888,11 @@ export const frontendGetMyTasks = async (req, res) => {
 
         if (overdue === "true") {
             filter.status = { $ne: "completed" };
-            filter.dueDate = { $lt: new Date() };
+            // filter.dueDate = { $lt: new Date() };
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            filter.dueDate = { $lt: today };
         }
 
         if (search) {
@@ -991,7 +999,11 @@ export const frontendGetMyReviewedTasks = async (req, res) => {
 
         if (overdue === "true") {
             filter.status = { $ne: "completed" };
-            filter.dueDate = { $lt: new Date() };
+            // filter.dueDate = { $lt: new Date() };
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            filter.dueDate = { $lt: today };
         }
 
         if (search) {
@@ -1479,7 +1491,11 @@ export const frontendExportTasks = async (req, res) => {
 
         if (overdue === "true") {
             filter.status = { $ne: "completed" };
-            filter.dueDate = { $lt: new Date() };
+            // filter.dueDate = { $lt: new Date() };
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            filter.dueDate = { $lt: today };
         }
 
         if (project) {
@@ -1499,8 +1515,8 @@ export const frontendExportTasks = async (req, res) => {
 
         const tasks = await Task.find(filter)
             .populate("project", "name")
-            .populate("assignedTo", "name email")
-            .populate("reviewBy", "name email")
+            .populate("assignedTo", "name")
+            .populate("reviewBy", "name")
             .populate("createdBy", "name")
             .sort({ [validatedSortBy]: sortOrder });
 

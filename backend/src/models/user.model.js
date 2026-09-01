@@ -5,13 +5,13 @@ const userSchema = new mongoose.Schema(
     {
         userId: {
             type: String,
-            unique: true,
             trim: true,
         },
 
         name: {
             type: String,
             required: true,
+            lowercase: true,
             trim: true,
         },
 
@@ -44,11 +44,13 @@ const userSchema = new mongoose.Schema(
         },
 
         permissions: {
-            type: [{
-                type: mongoose.Schema.Types.ObjectId,
-                ref: "Permission"
-            }],
-            default: []
+            type: [
+                {
+                    type: mongoose.Schema.Types.ObjectId,
+                    ref: "Permission",
+                },
+            ],
+            default: [],
         },
 
         department: {
@@ -128,26 +130,107 @@ const userSchema = new mongoose.Schema(
     }
 );
 
+/**
+ * Admin / Employee
+ *
+ * Same userId can exist for different customers:
+ *
+ * Customer A -> USR00001
+ * Customer B -> USR00001
+ *
+ * But within the same customer:
+ *
+ * Customer A -> USR00001
+ * Customer A -> USR00002
+ *
+ * are unique.
+ */
+userSchema.index(
+    { customer: 1, userId: 1 },
+    {
+        unique: true,
+        partialFilterExpression: {
+            customer: { $type: "objectId" },
+            userId: { $type: "string" },
+        },
+    }
+);
 
+/**
+ * Super-admin userId must be globally unique.
+ *
+ * Super-admins don't have a customer.
+ */
+userSchema.index(
+    { userId: 1 },
+    {
+        unique: true,
+        partialFilterExpression: {
+            type: "super-admin",
+            userId: { $type: "string" },
+        },
+    }
+);
+
+/**
+ * Generate User ID
+ *
+ * Super-admin:
+ *   USR00001
+ *   USR00002
+ *
+ * Customer A:
+ *   USR00001
+ *   USR00002
+ *
+ * Customer B:
+ *   USR00001
+ *   USR00002
+ */
 userSchema.pre("validate", async function () {
+    // Don't generate another ID if one already exists.
     if (!this.isNew || this.userId) {
         return;
     }
 
-    try {
-        const counter = await Counter.findOneAndUpdate(
-            { name: "user" },
-            { $inc: { seq: 1 } },
-            {
-                new: true,
-                upsert: true,
-            }
-        );
+    /**
+     * Super-admin doesn't belong to a customer.
+     * Therefore use null as the customer key.
+     *
+     * Admin/employee use their customer ID.
+     */
+    const customerId =
+        this.type === "super-admin"
+            ? null
+            : this.customer;
 
-        this.userId = `USR${String(counter.seq).padStart(5, "0")}`;
-    } catch (error) {
-        throw error;
+    /**
+     * Admin and employee must belong to a customer.
+     */
+    if (this.type !== "super-admin" && !customerId) {
+        throw new Error(
+            "Customer is required for admin and employee users"
+        );
     }
+
+    const counter = await Counter.findOneAndUpdate(
+        {
+            name: "user",
+            customer: customerId,
+        },
+        {
+            $inc: {
+                seq: 1,
+            },
+        },
+        {
+            new: true,
+            upsert: true,
+            setDefaultsOnInsert: true,
+        }
+    );
+
+    this.userId = `USR${String(counter.seq).padStart(5, "0")}`;
 });
 
 export default mongoose.model("User", userSchema);

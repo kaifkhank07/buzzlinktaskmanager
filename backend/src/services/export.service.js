@@ -26,16 +26,16 @@ export const exportToFormat = (res, data, format, filename) => {
  */
 export const mapTasksForExport = (tasks) => {
     return tasks.map((task) => ({
-        "Task ID": task._id ? task._id.toString() : "",
+        // "Task ID": task._id ? task._id.toString() : "",
         "Task Name": task.name || "",
         "Description": task.description || "",
         "Priority": task.priority || "",
         "Status": task.status || "",
         "Project": task.project && task.project.name ? task.project.name : "",
         "Assigned To": task.assignedTo && task.assignedTo.name ? task.assignedTo.name : "",
-        "Assigned User Email": task.assignedTo && task.assignedTo.email ? task.assignedTo.email : "",
+        // "Assigned User Email": task.assignedTo && task.assignedTo.email ? task.assignedTo.email : "",
         "Review By": task.reviewBy && task.reviewBy.name ? task.reviewBy.name : "",
-        "Review User Email": task.reviewBy && task.reviewBy.email ? task.reviewBy.email : "",
+        // "Review User Email": task.reviewBy && task.reviewBy.email ? task.reviewBy.email : "",
         "Due Date": task.dueDate ? new Date(task.dueDate).toISOString() : "",
         "Assigned Date": task.assignedDate ? new Date(task.assignedDate).toISOString() : "",
         "Completed Date": task.completedDate ? new Date(task.completedDate).toISOString() : "",
