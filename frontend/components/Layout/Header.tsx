@@ -74,7 +74,7 @@ export default function Header() {
               </li>
 
               {/* Community Dropdown */}
-              <li className="group relative">
+              {/* <li className="group relative">
                 <button className="flex items-center gap-1 rounded-xl px-3 py-2">
                   Community
                   <ChevronDown className="h-4 w-4 opacity-70" />
@@ -110,7 +110,7 @@ export default function Header() {
                     ))}
                   </ul>
                 </div>
-              </li>
+              </li> */}
             </ul>
           </nav>
         </div>
@@ -174,7 +174,7 @@ export default function Header() {
               </li>
 
               {/* Mobile Community */}
-              <li className="rounded-xl">
+              {/* <li className="rounded-xl">
                 <button
                   onClick={() => setCommunityOpen(!communityOpen)}
                   className="flex w-full items-center justify-between px-3 py-3 text-sm text-white"
@@ -218,7 +218,7 @@ export default function Header() {
                     ))}
                   </div>
                 </div>
-              </li>
+              </li> */}
             </ul>
           </nav>
 

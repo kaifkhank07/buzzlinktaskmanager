@@ -250,11 +250,11 @@ export default function MyTaskCalendar({ refreshKey }: MyTaskCalendarProps) {
                 return (
                   <div
                     key={idx}
-                    className={`min-h-[110px] p-2 flex flex-col gap-1 transition ${isCurrentMonth ? "bg-[#0c0f14]" : "bg-[#0c0f14]/40"
+                    className={`h-[120px] p-2 flex flex-col gap-1 transition ${isCurrentMonth ? "bg-[#0c0f14]" : "bg-[#0c0f14]/40"
                       } hover:bg-white/[0.02]`}
                   >
                     {/* Day Number Header */}
-                    <div className="flex justify-between items-center mb-1">
+                    <div className="flex justify-between items-center mb-1 shrink-0">
                       <span
                         className={`text-xs font-semibold h-6 w-6 flex items-center justify-center rounded-full ${isCurrentDayToday
                             ? "bg-white text-black font-bold"
@@ -273,7 +273,7 @@ export default function MyTaskCalendar({ refreshKey }: MyTaskCalendarProps) {
                     </div>
 
                     {/* Task Badges */}
-                    <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col gap-1 max-h-[80px]">
+                    <div className="flex-1 overflow-y-auto scrollbar-hide flex flex-col gap-1">
                       {dayTasks.map((task) => (
                         <button
                           key={task._id}
@@ -281,10 +281,10 @@ export default function MyTaskCalendar({ refreshKey }: MyTaskCalendarProps) {
                             setSelectedTask(task);
                             setIsDetailModalOpen(true);
                           }}
-                          className={`w-full text-left text-[11px] px-2 py-1 rounded-lg border text-ellipsis overflow-hidden whitespace-nowrap transition cursor-pointer font-medium ${priorityColors[task.priority]
+                          className={`w-full h-7 shrink-0 text-left text-[11px] px-2 rounded-lg border text-ellipsis overflow-hidden whitespace-nowrap transition cursor-pointer font-medium flex items-center ${priorityColors[task.priority]
                             }`}
                         >
-                          {task.name}
+                          <span className="truncate">{task.name}</span>
                         </button>
                       ))}
                     </div>

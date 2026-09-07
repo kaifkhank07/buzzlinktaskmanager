@@ -125,10 +125,11 @@ export default function CreateBooking({
 
       <div>
         <label className="block text-sm text-white/60 mb-2">
-          Project
+          Project <span className="text-red-500">*</span>
         </label>
 
         <select
+          required
           name="project"
           value={formData.project}
           onChange={handleChange}

@@ -1,22 +1,19 @@
-import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
+import axios, {
+  AxiosError,
+  InternalAxiosRequestConfig,
+} from "axios";
 
 const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || "";
 
-// Custom interface extending InternalAxiosRequestConfig to include _retry flag
 interface CustomAxiosRequestConfig extends InternalAxiosRequestConfig {
   _retry?: boolean;
 }
 
-// Queue item definition
 interface QueueItem {
-  resolve: (value?: unknown) => void;
+  resolve: () => void;
   reject: (reason?: unknown) => void;
 }
 
-// Configure global axios defaults
-axios.defaults.withCredentials = true;
-
-// Create centralized Axios instance
 export const api = axios.create({
   baseURL: backendUrl,
   withCredentials: true,
@@ -26,11 +23,11 @@ let isRefreshing = false;
 let failedQueue: QueueItem[] = [];
 
 const processQueue = (error: AxiosError | null = null) => {
-  failedQueue.forEach((prom) => {
+  failedQueue.forEach(({ resolve, reject }) => {
     if (error) {
-      prom.reject(error);
+      reject(error);
     } else {
-      prom.resolve();
+      resolve();
     }
   });
 
@@ -38,70 +35,94 @@ const processQueue = (error: AxiosError | null = null) => {
 };
 
 const responseInterceptor = async (error: AxiosError) => {
-  const originalRequest = error.config as CustomAxiosRequestConfig | undefined;
+  const originalRequest =
+    error.config as CustomAxiosRequestConfig | undefined;
 
-  // Check if error is 401 and request exists and has not already been retried
   if (
-    error.response?.status === 401 &&
-    originalRequest &&
-    !originalRequest._retry
+    error.response?.status !== 401 ||
+    !originalRequest ||
+    originalRequest._retry
   ) {
-    // Exclude auth routes to prevent infinite refresh loops
-    const requestUrl = originalRequest.url || "";
-    if (
-      requestUrl.includes("/api/user/frontend/login") ||
-      requestUrl.includes("/api/user/frontend/refresh")
-    ) {
-      return Promise.reject(error);
-    }
-
-    // If refresh is already in progress, queue the failed request
-    if (isRefreshing) {
-      return new Promise((resolve, reject) => {
-        failedQueue.push({ resolve, reject });
-      })
-        .then(() => axios(originalRequest))
-        .catch((err) => Promise.reject(err));
-    }
-
-    originalRequest._retry = true;
-    isRefreshing = true;
-
-    try {
-      // Attempt to refresh token
-      const response = await axios.post(
-        `${backendUrl}/api/user/frontend/refresh`,
-        {},
-        { withCredentials: true }
-      );
-
-      if (response.data?.success) {
-        processQueue(null);
-        return axios(originalRequest);
-      } else {
-        processQueue(error);
-        return Promise.reject(error);
-      }
-    } catch (refreshError: any) {
-      processQueue(refreshError);
-
-      // Redirect to login if on browser environment
-      if (typeof window !== "undefined") {
-        if (!window.location.pathname.startsWith("/login")) {
-          window.location.href = "/login";
-        }
-      }
-      return Promise.reject(refreshError);
-    } finally {
-      isRefreshing = false;
-    }
+    return Promise.reject(error);
   }
 
-  return Promise.reject(error);
+  const requestUrl = originalRequest.url || "";
+
+  // Never refresh for login/refresh requests
+  if (
+    requestUrl.includes("/api/user/frontend/login") ||
+    requestUrl.includes("/api/user/frontend/refresh")
+  ) {
+    return Promise.reject(error);
+  }
+
+  // If another request is already refreshing the token,
+  // wait until it finishes.
+  if (isRefreshing) {
+    return new Promise<void>((resolve, reject) => {
+      failedQueue.push({
+        resolve,
+        reject,
+      });
+    }).then(() => {
+      return api(originalRequest);
+    });
+  }
+
+  originalRequest._retry = true;
+  isRefreshing = true;
+
+  try {
+    /**
+     * Use a separate axios instance here.
+     *
+     * This prevents the refresh request itself from
+     * triggering the same interceptor.
+     */
+    const refreshClient = axios.create({
+      baseURL: backendUrl,
+      withCredentials: true,
+    });
+
+    const response = await refreshClient.post(
+      "/api/user/frontend/refresh",
+      {}
+    );
+
+    if (!response.data?.success) {
+      throw new Error("Token refresh failed");
+    }
+
+    // Refresh successful
+    processQueue(null);
+
+    // Retry original request
+    return api(originalRequest);
+  } catch (refreshError) {
+    processQueue(refreshError as AxiosError);
+
+    if (typeof window !== "undefined") {
+      const pathname = window.location.pathname;
+      const isPublicRoute =
+        pathname === "/" ||
+        pathname.startsWith("/public") ||
+        pathname.startsWith("/privacy-policy") ||
+        pathname.startsWith("/login");
+
+      if (!isPublicRoute) {
+        window.location.href = "/login";
+      }
+    }
+
+    return Promise.reject(refreshError);
+  } finally {
+    isRefreshing = false;
+  }
 };
 
-// Response Interceptors for handling 401 Unauthorized errors & Token Refreshing
-api.interceptors.response.use((response) => response, responseInterceptor);
-axios.interceptors.response.use((response) => response, responseInterceptor);
+api.interceptors.response.use(
+  (response) => response,
+  responseInterceptor
+);
 
 export default api;

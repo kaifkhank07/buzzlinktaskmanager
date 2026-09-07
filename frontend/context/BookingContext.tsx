@@ -39,6 +39,12 @@ export interface CreateBookingData {
   status?: "pending" | "approved" | "rejected";
 }
 
+export interface DayAvailability {
+  date: string;
+  firstHalf: "available" | "blocked";
+  secondHalf: "available" | "blocked";
+}
+
 interface BookingStore {
   backendUrl: string;
 
@@ -54,6 +60,7 @@ interface BookingStore {
   getBooking: (bookingId: string) => Promise<any>;
   updateBooking: (bookingId: string, formData: Partial<CreateBookingData>) => Promise<any>;
   deleteBooking: (bookingId: string) => Promise<any>;
+  getPublicAvailability: (year?: number, month?: number) => Promise<DayAvailability[]>;
 }
 
 export const useBookingStore = create<BookingStore>((set, get) => ({
@@ -178,6 +185,27 @@ export const useBookingStore = create<BookingStore>((set, get) => ({
       return data;
     } catch (error: any) {
       toast.error(error.response?.data?.message || "Failed to delete booking");
+      throw error;
+    } finally {
+      get().setBookingLoading(false);
+    }
+  },
+
+  getPublicAvailability: async (year, month) => {
+    try {
+      get().setBookingLoading(true);
+      const params: Record<string, any> = {};
+      if (year) params.year = year;
+      if (month) params.month = month;
+
+      const { data } = await axios.get(
+        `${get().backendUrl}/api/resource-booking/public/availability`,
+        { params }
+      );
+
+      return data.data || [];
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || "Failed to fetch availability");
       throw error;
     } finally {
       get().setBookingLoading(false);

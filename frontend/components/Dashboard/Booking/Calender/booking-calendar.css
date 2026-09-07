@@ -63,6 +63,14 @@
 
 .fc .fc-daygrid-day-events {
   margin-top: 4px;
+  max-height: 80px;
+  overflow-y: auto;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.fc .fc-daygrid-day-events::-webkit-scrollbar {
+  display: none;
 }
 
 .fc .fc-event {
@@ -70,8 +78,11 @@
   border: 1px solid #4f46e5;
   border-radius: 8px;
   font-size: 0.75rem;
-  padding: 2px 4px;
+  padding: 2px 6px;
   margin-bottom: 2px;
+  height: 26px;
+  display: flex;
+  align-items: center;
   cursor: pointer;
   transition: all 0.2s ease;
 }
@@ -164,27 +175,12 @@
 
 /* Scrollbar Styling */
 .fc-scroller {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.2) rgba(255, 255, 255, 0.05);
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 .fc-scroller::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-.fc-scroller::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 4px;
-}
-
-.fc-scroller::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 4px;
-}
-
-.fc-scroller::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.3);
+  display: none;
 }
 
 /* Day Grid View */

@@ -10,6 +10,7 @@ import {
     frontendGetResourceBookingById,
     frontendGetResourceBookings,
     frontendUpdateResourceBooking,
+    publicGetBookingAvailability,
 } from "../controllers/resourcesbooking.controller.js";
 import { authenticate, authorizeSuperAdmin } from "../middlewares/auth.js";
 import validate from "../middlewares/validate.js";
@@ -19,6 +20,9 @@ import {
 } from "../validations/resourcebooking.validation.js";
 
 const router = express.Router();
+
+// Public routes (Unauthenticated)
+router.get("/public/availability", publicGetBookingAvailability);
 
 // Admin routes
 router.post("/admin/create", authenticate, authorizeSuperAdmin, validate(createResourceBookingSchema), adminCreateResourceBooking);
