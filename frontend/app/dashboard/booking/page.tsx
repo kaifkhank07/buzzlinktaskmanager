@@ -26,8 +26,6 @@ export default function BookingsPage() {
   const handleShareCalendar = async () => {
     const url = `${window.location.origin}/public/booking`;
     const shareData = {
-      title: "Public Booking Availability Calendar",
-      text: "Check booking availability calendar:",
       url: url,
     };
 
