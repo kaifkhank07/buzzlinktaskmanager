@@ -5,10 +5,11 @@ import { useCredentialStore } from "@/context/CredentialContext";
 import { useProjectStore } from "@/context/ProjectContext";
 import { useAuthStore } from "@/context/AuthContext";
 import { Eye, EyeOff } from "lucide-react";
+import SearchableProjectSelect from "@/components/Dashboard/Task/SearchableProjectSelect";
 
 export default function CreateCredential({ onClose }: { onClose: () => void }) {
   const { createCredential, credentialLoading, getCredentials } = useCredentialStore();
-  const { projects, getProjects } = useProjectStore();
+  const { getProjectsForSelect } = useProjectStore();
   const profile = useAuthStore((state) => state.profile);
 
   const [showPassword, setShowPassword] = useState(false);
@@ -22,7 +23,7 @@ export default function CreateCredential({ onClose }: { onClose: () => void }) {
   });
 
   useEffect(() => {
-    getProjects();
+    getProjectsForSelect();
   }, []);
 
   const handleChange = (
@@ -83,22 +84,17 @@ export default function CreateCredential({ onClose }: { onClose: () => void }) {
 
       <div>
         <label className="block text-sm text-white/60 mb-2">Associated Project</label>
-        <select
-          name="project"
+        <SearchableProjectSelect
           value={formData.project}
-          onChange={handleChange}
-          className={inputClass}
-        >
-          <option value="" className="bg-[#12151c]">
-            {/* Select Project (Optional) */}
-            Select
-          </option>
-          {projects.map((project) => (
-            <option key={project._id} value={project._id} className="bg-[#12151c]">
-              {project.name}
-            </option>
-          ))}
-        </select>
+          onChange={(projectId) =>
+            setFormData((prev) => ({
+              ...prev,
+              project: projectId,
+            }))
+          }
+          className="py-3 text-sm h-[46px]"
+          placeholder="Search project..."
+        />
       </div>
 
       <div>

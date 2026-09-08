@@ -5,6 +5,7 @@ import Loading from "@/components/Dashboard/Utils/Loading";
 import { useCredentialStore } from "@/context/CredentialContext";
 import { useProjectStore } from "@/context/ProjectContext";
 import { Eye, EyeOff } from "lucide-react";
+import SearchableProjectSelect from "@/components/Dashboard/Task/SearchableProjectSelect";
 
 export default function EditCredential({
   credentialId,
@@ -14,10 +15,11 @@ export default function EditCredential({
   onClose: () => void;
 }) {
   const { credentialLoading, getCredential, updateCredential, getCredentials } = useCredentialStore();
-  const { projects, getProjects } = useProjectStore();
+  const { getProjectsForSelect } = useProjectStore();
 
   const [loading, setLoading] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
+  const [initialProject, setInitialProject] = useState<any>(null);
   const [formData, setFormData] = useState({
     name: "",
     description: "",
@@ -29,11 +31,12 @@ export default function EditCredential({
 
   useEffect(() => {
     const init = async () => {
-      await getProjects();
+      await getProjectsForSelect();
       const res = await getCredential(credentialId);
 
       if (res?.data) {
         const cred = res.data;
+        setInitialProject(cred.project);
         setFormData({
           name: cred.name || "",
           description: cred.description || "",
@@ -110,21 +113,18 @@ export default function EditCredential({
 
       <div>
         <label className="block text-sm text-white/60 mb-2">Project</label>
-        <select
-          name="project"
+        <SearchableProjectSelect
           value={formData.project}
-          onChange={handleChange}
-          className={inputClass}
-        >
-          <option value="" className="bg-[#12151c]">
-            No Project
-          </option>
-          {projects.map((project) => (
-            <option key={project._id} value={project._id} className="bg-[#12151c]">
-              {project.name}
-            </option>
-          ))}
-        </select>
+          onChange={(projectId) =>
+            setFormData((prev) => ({
+              ...prev,
+              project: projectId,
+            }))
+          }
+          initialProject={initialProject}
+          className="py-3 text-sm h-[46px]"
+          placeholder="Search project..."
+        />
       </div>
 
       <div>

@@ -5,6 +5,7 @@ import Loading from "@/components/Dashboard/Utils/Loading";
 import { useBookingStore } from "@/context/BookingContext";
 import { useProjectStore } from "@/context/ProjectContext";
 import { useResourceStore } from "@/context/ResourceContext";
+import SearchableProjectSelect from "@/components/Dashboard/Task/SearchableProjectSelect";
 
 const formatToLocalDatetime = (dateStr: string) => {
     if (!dateStr) return "";
@@ -28,9 +29,10 @@ export default function EditBooking({
     } = useBookingStore();
 
     const { resources, getResources } = useResourceStore();
-    const { projects, getProjects } = useProjectStore();
+    const { getProjectsForSelect } = useProjectStore();
 
     const [loading, setLoading] = useState(true);
+    const [initialProject, setInitialProject] = useState<any>(null);
 
     const [formData, setFormData] = useState({
         name: "",
@@ -46,13 +48,14 @@ export default function EditBooking({
         const init = async () => {
             await Promise.all([
                 getResources(),
-                getProjects(),
+                getProjectsForSelect(),
             ]);
 
             const res = await getBooking(bookingId);
 
             if (res?.data) {
                 const booking = res.data;
+                setInitialProject(booking.project);
 
                 setFormData({
                     name: booking.name || "",
@@ -177,26 +180,18 @@ export default function EditBooking({
                     Project
                 </label>
 
-                <select
-                    name="project"
+                <SearchableProjectSelect
                     value={formData.project}
-                    onChange={handleChange}
-                    className={inputClass}
-                >
-                    <option value="" className="bg-[#12151c]">
-                        No Project
-                    </option>
-
-                    {projects.map((project) => (
-                        <option
-                            key={project._id}
-                            value={project._id}
-                            className="bg-[#12151c]"
-                        >
-                            {project.name}
-                        </option>
-                    ))}
-                </select>
+                    onChange={(projectId) =>
+                        setFormData((prev) => ({
+                            ...prev,
+                            project: projectId,
+                        }))
+                    }
+                    initialProject={initialProject}
+                    className="py-3 text-sm h-[46px]"
+                    placeholder="Search project..."
+                />
             </div>
 
             <div className="grid grid-cols-2 gap-4">

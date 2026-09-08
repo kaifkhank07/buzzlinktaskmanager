@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useBookingStore } from "@/context/BookingContext";
 import { useResourceStore } from "@/context/ResourceContext";
 import { useProjectStore } from "@/context/ProjectContext";
+import SearchableProjectSelect from "@/components/Dashboard/Task/SearchableProjectSelect";
 
 export default function CreateBooking({
   onClose,
@@ -17,7 +18,7 @@ export default function CreateBooking({
   } = useBookingStore();
 
   const { resources, getResources } = useResourceStore();
-  const { projects, getProjects } = useProjectStore();
+  const { getProjectsForSelect } = useProjectStore();
 
   const [formData, setFormData] = useState({
     name: "",
@@ -31,7 +32,7 @@ export default function CreateBooking({
 
   useEffect(() => {
     getResources();
-    getProjects();
+    getProjectsForSelect();
   }, []);
 
   const handleChange = (
@@ -128,27 +129,17 @@ export default function CreateBooking({
           Project <span className="text-red-500">*</span>
         </label>
 
-        <select
-          required
-          name="project"
+        <SearchableProjectSelect
           value={formData.project}
-          onChange={handleChange}
-          className={inputClass}
-        >
-          <option value="" className="bg-[#12151c]">
-            Select Project
-          </option>
-
-          {projects.map((project) => (
-            <option
-              key={project._id}
-              value={project._id}
-              className="bg-[#12151c]"
-            >
-              {project.name}
-            </option>
-          ))}
-        </select>
+          onChange={(projectId) =>
+            setFormData((prev) => ({
+              ...prev,
+              project: projectId,
+            }))
+          }
+          className="py-3 text-sm h-[46px]"
+          placeholder="Search project..."
+        />
       </div>
 
       <div className="grid grid-cols-2 gap-4">

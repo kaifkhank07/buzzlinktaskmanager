@@ -16,6 +16,7 @@ import { useProjectStore } from "@/context/ProjectContext";
 import { useCredentialStore } from "@/context/CredentialContext";
 import { useAuthStore } from "@/context/AuthContext";
 import Modal from "@/components/Dashboard/Utils/Modal";
+import SearchableProjectSelect from "@/components/Dashboard/Task/SearchableProjectSelect";
 
 interface CredentialForm {
   templateId: string;
@@ -51,7 +52,7 @@ const templates = [
 ];
 
 export default function ProjectCredential() {
-  const { projects, getProjects } = useProjectStore();
+  const { getProjectsForSelect } = useProjectStore();
   const {
     createMultipleCredentials,
     credentialLoading,
@@ -70,7 +71,7 @@ export default function ProjectCredential() {
   const [selectedTemplateId, setSelectedTemplateId] = useState(templates[0].id);
 
   useEffect(() => {
-    getProjects();
+    getProjectsForSelect();
   }, []);
 
   const handleOpenTypeModal = () => {
@@ -205,18 +206,12 @@ export default function ProjectCredential() {
         <label className="mb-3 block text-sm font-medium text-zinc-300">
           Project
         </label>
-        <select
+        <SearchableProjectSelect
           value={projectId}
-          onChange={(e) => setProjectId(e.target.value)}
-          className="w-full rounded-xl border border-white/10 bg-[#12151c] text-white px-4 py-3 outline-none transition focus:border-blue-500"
-        >
-          <option value="">Select Project</option>
-          {projects.map((project) => (
-            <option key={project._id} value={project._id}>
-              {project.name}
-            </option>
-          ))}
-        </select>
+          onChange={(id) => setProjectId(id)}
+          className="py-3 text-sm h-[46px]"
+          placeholder="Select Project..."
+        />
       </div>
 
       {/* Main Body */}

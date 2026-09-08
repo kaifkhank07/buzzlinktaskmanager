@@ -300,7 +300,7 @@ export default function PublicBookingPage() {
               </div>
 
               <p className="text-xs text-zinc-400 font-medium pl-6">
-                07:00 AM &ndash; 03:00 PM
+                09:00 AM &ndash; 03:00 PM
               </p>
             </div>
 
@@ -328,7 +328,7 @@ export default function PublicBookingPage() {
               </div>
 
               <p className="text-xs text-zinc-400 font-medium pl-6">
-                03:00 PM &ndash; 07:00 AM
+                03:00 PM &ndash; 06:00 PM
               </p>
             </div>
           </div>
