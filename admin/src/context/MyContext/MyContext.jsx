@@ -1124,6 +1124,24 @@ export const MyContextProvider = ({ children }) => {
     }
   };
 
+  const buildAdminCredentialBody = (payload = {}) => {
+    const { envFileUpload, ...rest } = payload;
+    if (!envFileUpload) return rest;
+
+    const fd = new FormData();
+    const jsonKeys = new Set(["general", "development"]);
+    Object.entries(rest).forEach(([key, value]) => {
+      if (value === undefined || value === null) return;
+      if (jsonKeys.has(key)) {
+        fd.append(key, JSON.stringify(value));
+      } else {
+        fd.append(key, String(value));
+      }
+    });
+    fd.append("envFile", envFileUpload);
+    return fd;
+  };
+
   // Create Credentials
   const createCredential = async (payload) => {
     try {
@@ -1131,7 +1149,7 @@ export const MyContextProvider = ({ children }) => {
 
       const { data } = await axios.post(
         "/api/credential/admin/create",
-        payload
+        buildAdminCredentialBody(payload)
       );
 
       if (data.success) {
@@ -1177,6 +1195,20 @@ export const MyContextProvider = ({ children }) => {
     }
   };
 
+  // Get Single Credential
+  const getCredentialById = async (id) => {
+    try {
+      const { data } = await axios.get(`/api/credential/admin/details/${id}`);
+      return data;
+    } catch (error) {
+      toast.error(
+        error?.response?.data?.message ||
+        "Failed to fetch credential details"
+      );
+      throw error;
+    }
+  };
+
   // Update Credentials
   const updateCredential = async (id, payload) => {
     try {
@@ -1184,7 +1216,7 @@ export const MyContextProvider = ({ children }) => {
 
       const { data } = await axios.put(
         `/api/credential/admin/details/${id}`,
-        payload
+        buildAdminCredentialBody(payload)
       );
 
       if (data.success) {
@@ -1225,6 +1257,29 @@ export const MyContextProvider = ({ children }) => {
       throw error;
     } finally {
       setCredentialLoading(false);
+    }
+  };
+
+  // Download .env file
+  const downloadCredentialEnvFile = async (id, fileName = ".env") => {
+    try {
+      const response = await axios.get(`/api/credential/admin/env-download/${id}`, {
+        responseType: "blob",
+      });
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", fileName || ".env");
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      toast.error(
+        error?.response?.data?.message ||
+        "Failed to download .env file"
+      );
+      throw error;
     }
   };
 
@@ -1342,8 +1397,10 @@ export const MyContextProvider = ({ children }) => {
     totalCredentials,
     createCredential,
     getCredentials,
+    getCredentialById,
     updateCredential,
     deleteCredential,
+    downloadCredentialEnvFile,
   };
 
   return <MyContext.Provider value={value}>{children}</MyContext.Provider>;

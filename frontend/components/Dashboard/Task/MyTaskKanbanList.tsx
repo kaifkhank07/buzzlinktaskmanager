@@ -10,6 +10,7 @@ import TaskDetailModal from "./TaskDetailModal";
 import { Task } from "@/context/TaskContext";
 import KanbanColumn from "./KanbanColumn";
 import { useProjectStore } from "@/context/ProjectContext";
+import SearchableProjectSelect from "./SearchableProjectSelect";
 
 interface MyTaskKanbanListProps {
   refreshKey?: number;
@@ -19,8 +20,7 @@ export default function MyTaskKanbanList({ refreshKey }: MyTaskKanbanListProps) 
   const router = useRouter();
   const { myTasks, getMyTasks, taskLoading, updateTaskStatus, } = useTaskStore();
   const {
-    myProjects,
-    getMyProjects,
+    getMyProjectsForSelect,
   } = useProjectStore();
 
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
@@ -65,9 +65,7 @@ export default function MyTaskKanbanList({ refreshKey }: MyTaskKanbanListProps) 
   ]);
 
   useEffect(() => {
-    if (myProjects.length === 0) {
-      getMyProjects();
-    }
+    getMyProjectsForSelect();
   }, []);
 
   const fetchTasks = () => {
@@ -140,25 +138,13 @@ export default function MyTaskKanbanList({ refreshKey }: MyTaskKanbanListProps) 
             <label className="block text-xs text-zinc-400 mb-1">
               Project
             </label>
-            <select
+            <SearchableProjectSelect
+              mode="my"
               value={project}
-              onChange={(e) => setProject(e.target.value)}
-              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
-            >
-              <option value="" className="bg-[#12151c]">
-                All Projects
-              </option>
-
-              {myProjects.map((p) => (
-                <option
-                  key={p._id}
-                  value={p._id}
-                  className="bg-[#12151c]"
-                >
-                  {p.name}
-                </option>
-              ))}
-            </select>
+              onChange={setProject}
+              className="py-2.5 sm:py-2 text-sm h-11 sm:h-10"
+              placeholder="All Projects"
+            />
           </div>
 
           {/* Status */}

@@ -7,15 +7,18 @@ import {
     adminDeleteCredential,
     adminCreateMultipleCredentials,
     adminDecryptCredentialPassword,
+    adminDownloadEnvFile,
     frontendCreateCredential,
     frontendGetCredentials,
     frontendGetCredentialById,
     frontendUpdateCredential,
     frontendDeleteCredential,
     frontendCreateMultipleCredentials,
+    frontendDownloadEnvFile,
 } from "../controllers/credential.controller.js";
 import { authenticate, authorizeSuperAdmin } from "../middlewares/auth.js";
 import validate from "../middlewares/validate.js";
+import { uploadEnvFile } from "../middlewares/envUpload.js";
 import {
     createCredentialSchema,
     createMultipleCredentialSchema,
@@ -25,20 +28,22 @@ import {
 const router = express.Router();
 
 // Admin routes
-router.post("/admin/create", authenticate, authorizeSuperAdmin, validate(createCredentialSchema), adminCreateCredential);
+router.post("/admin/create", authenticate, authorizeSuperAdmin, uploadEnvFile, validate(createCredentialSchema), adminCreateCredential);
 router.post("/admin/bulk-create", authenticate, authorizeSuperAdmin, validate(createMultipleCredentialSchema), adminCreateMultipleCredentials);
 router.get("/admin/list", authenticate, authorizeSuperAdmin, adminGetCredentials);
 router.get("/admin/details/:id", authenticate, authorizeSuperAdmin, adminGetCredentialById);
 router.get("/admin/decrypt-password/:id", authenticate, authorizeSuperAdmin, adminDecryptCredentialPassword);
-router.put("/admin/details/:id", authenticate, authorizeSuperAdmin, validate(updateCredentialSchema), adminUpdateCredential);
+router.get("/admin/env-download/:id", authenticate, authorizeSuperAdmin, adminDownloadEnvFile);
+router.put("/admin/details/:id", authenticate, authorizeSuperAdmin, uploadEnvFile, validate(updateCredentialSchema), adminUpdateCredential);
 router.delete("/admin/details/:id", authenticate, authorizeSuperAdmin, adminDeleteCredential);
 
 // Frontend routes
-router.post("/frontend/create", authenticate, validate(createCredentialSchema), frontendCreateCredential);
+router.post("/frontend/create", authenticate, uploadEnvFile, validate(createCredentialSchema), frontendCreateCredential);
 router.post("/frontend/bulk-create", authenticate, validate(createMultipleCredentialSchema), frontendCreateMultipleCredentials);
 router.get("/frontend/list", authenticate, frontendGetCredentials);
 router.get("/frontend/details/:id", authenticate, frontendGetCredentialById);
-router.put("/frontend/details/:id", authenticate, validate(updateCredentialSchema), frontendUpdateCredential);
+router.get("/frontend/env-download/:id", authenticate, frontendDownloadEnvFile);
+router.put("/frontend/details/:id", authenticate, uploadEnvFile, validate(updateCredentialSchema), frontendUpdateCredential);
 router.delete("/frontend/details/:id", authenticate, frontendDeleteCredential);
 
 export default router;

@@ -4,17 +4,84 @@ import { create } from "zustand";
 import axios from "axios";
 import { toast } from "react-toastify";
 
+export type CredentialType = "general" | "development";
+
+export interface GeneralCredential {
+  username?: string;
+  password?: string;
+  hasPassword?: boolean;
+  url?: string;
+}
+
+export interface AdminAccess {
+  url?: string;
+  username?: string;
+  password?: string;
+  hasPassword?: boolean;
+}
+
+export interface ServerHosting {
+  provider?: string;
+  host?: string;
+  port?: string;
+  panelUrl?: string;
+  username?: string;
+  password?: string;
+  hasPassword?: boolean;
+  sshKey?: string;
+  hasSshKey?: boolean;
+  notes?: string;
+}
+
+export interface SourceRepo {
+  provider?: string;
+  repoUrl?: string;
+  branch?: string;
+  username?: string;
+  token?: string;
+  hasToken?: boolean;
+}
+
+export interface CloudStorage {
+  provider?: string;
+  bucketName?: string;
+  region?: string;
+  endpointUrl?: string;
+  accessKeyId?: string;
+  secretKey?: string;
+  hasSecretKey?: boolean;
+}
+
+export interface EnvFileMeta {
+  fileName?: string;
+  mimeType?: string;
+  size?: number;
+  uploadedAt?: string | null;
+  hasFile?: boolean;
+  content?: string;
+}
+
+export interface DevelopmentCredential {
+  livePublicUrl?: string;
+  designUrl?: string;
+  adminAccess?: AdminAccess;
+  serverHosting?: ServerHosting;
+  sourceRepo?: SourceRepo;
+  cloudStorage?: CloudStorage;
+  envFile?: EnvFileMeta | null;
+}
+
 export interface Credential {
   _id: string;
   name: string;
+  credentialType: CredentialType;
   description: string;
   project?: {
     _id: string;
     name: string;
   } | string | null;
-  username?: string;
-  password?: string;
-  url?: string;
+  general?: GeneralCredential;
+  development?: DevelopmentCredential;
   createdBy?: {
     _id: string;
     name: string;
@@ -26,25 +93,57 @@ export interface Credential {
 
 export interface CreateCredentialData {
   name: string;
+  credentialType?: CredentialType;
   description?: string;
   project?: string;
-  username?: string;
-  password?: string;
-  url?: string;
+  general?: GeneralCredential;
+  development?: DevelopmentCredential & {
+    envFileContent?: string;
+    envFileName?: string;
+    removeEnvFile?: boolean;
+  };
+  envFileUpload?: File | null;
   createdBy?: string;
+}
+
+export interface CreateMultipleCredentialItem {
+  name: string;
+  credentialType?: CredentialType;
+  description?: string;
+  general?: GeneralCredential;
+  development?: DevelopmentCredential & {
+    envFileContent?: string;
+    envFileName?: string;
+  };
 }
 
 export interface CreateMultipleCredentialData {
   project: string;
   createdBy?: string;
-  credentials: {
-    name: string;
-    description?: string;
-    username?: string;
-    password?: string;
-    url?: string;
-  }[];
+  credentials: CreateMultipleCredentialItem[];
 }
+
+const buildCredentialRequestPayload = (formData: Partial<CreateCredentialData>) => {
+  const { envFileUpload, ...rest } = formData;
+  if (!envFileUpload) {
+    return rest;
+  }
+
+  const fd = new FormData();
+  const jsonKeys = new Set(["general", "development"]);
+
+  Object.entries(rest).forEach(([key, value]) => {
+    if (value === undefined || value === null) return;
+    if (jsonKeys.has(key)) {
+      fd.append(key, JSON.stringify(value));
+    } else {
+      fd.append(key, String(value));
+    }
+  });
+
+  fd.append("envFile", envFileUpload);
+  return fd;
+};
 
 interface CredentialStore {
   backendUrl: string;
@@ -62,6 +161,7 @@ interface CredentialStore {
   getCredential: (credentialId: string) => Promise<any>;
   updateCredential: (credentialId: string, formData: Partial<CreateCredentialData>) => Promise<any>;
   deleteCredential: (credentialId: string) => Promise<any>;
+  downloadEnvFile: (credentialId: string, fileName?: string) => Promise<void>;
 }
 
 export const useCredentialStore = create<CredentialStore>((set, get) => ({
@@ -75,9 +175,10 @@ export const useCredentialStore = create<CredentialStore>((set, get) => ({
   createCredential: async (formData) => {
     try {
       get().setCredentialLoading(true);
+      const payload = buildCredentialRequestPayload(formData);
       const { data } = await axios.post(
         `${get().backendUrl}/api/credential/frontend/create`,
-        formData,
+        payload,
         { withCredentials: true }
       );
       if (data.success) {
@@ -106,8 +207,6 @@ export const useCredentialStore = create<CredentialStore>((set, get) => ({
 
       if (data.success) {
         toast.success(data.message || "Credentials created successfully");
-
-        // Refresh credential list
         await get().getCredentials();
       }
 
@@ -170,9 +269,10 @@ export const useCredentialStore = create<CredentialStore>((set, get) => ({
   updateCredential: async (credentialId, formData) => {
     try {
       get().setCredentialLoading(true);
+      const payload = buildCredentialRequestPayload(formData);
       const { data } = await axios.put(
         `${get().backendUrl}/api/credential/frontend/details/${credentialId}`,
-        formData,
+        payload,
         { withCredentials: true }
       );
       if (data.success) {
@@ -203,6 +303,29 @@ export const useCredentialStore = create<CredentialStore>((set, get) => ({
       throw error;
     } finally {
       get().setCredentialLoading(false);
+    }
+  },
+
+  downloadEnvFile: async (credentialId, fileName = ".env") => {
+    try {
+      const response = await axios.get(
+        `${get().backendUrl}/api/credential/frontend/env-download/${credentialId}`,
+        {
+          responseType: "blob",
+          withCredentials: true,
+        }
+      );
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", fileName || ".env");
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || "Failed to download .env file");
+      throw error;
     }
   },
 }));

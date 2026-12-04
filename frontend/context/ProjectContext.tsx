@@ -55,12 +55,15 @@ interface ProjectStore {
   totalMyProjects: number;
   currentProject: Project | null;
   selectorProjects: Project[];
+  mySelectorProjects: Project[];
 
   createProject: (formData: CreateProjectData) => Promise<any>;
   getProjects: (params?: Record<string, any>) => Promise<any>;
   getProjectsForSelect: (search?: string) => Promise<Project[]>;
+  getMyProjectsForSelect: (search?: string) => Promise<Project[]>;
   getProject: (projectId: string) => Promise<any>;
   getProjectTasks: (projectId: string) => Promise<any>;
+  getProjectCredentials: (projectId: string) => Promise<any>;
   updateProject: (
     projectId: string,
     formData: Partial<CreateProjectData>
@@ -82,6 +85,7 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
   totalMyProjects: 0,
   currentProject: null,
   selectorProjects: [],
+  mySelectorProjects: [],
 
   // CREATE PROJECT
   createProject: async (formData) => {
@@ -192,6 +196,35 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
     }
   },
 
+  // GET MY PROJECTS FOR SELECT
+  getMyProjectsForSelect: async (search = "") => {
+    try {
+      const { data } = await axios.get(
+        `${get().backendUrl}/api/project/frontend/my-projects`,
+        {
+          params: {
+            search,
+            page: 1,
+            limit: 20,
+            isDeleted: false,
+            sortBy: "name",
+            order: "asc",
+          },
+          withCredentials: true,
+        }
+      );
+
+      const projectsList = data.data || [];
+      set({ mySelectorProjects: projectsList });
+      return projectsList;
+    } catch (error: any) {
+      toast.error(
+        error.response?.data?.message || "Failed to fetch my projects"
+      );
+      throw error;
+    }
+  },
+
   // GET SINGLE PROJECT
   getProject: async (projectId) => {
     try {
@@ -232,6 +265,24 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
     } catch (error: any) {
       toast.error(
         error.response?.data?.message || "Failed to fetch project tasks"
+      );
+      throw error;
+    }
+  },
+
+  // GET PROJECT RELATED CREDENTIALS
+  getProjectCredentials: async (projectId) => {
+    try {
+      const { data } = await axios.get(
+        `${get().backendUrl}/api/project/frontend/details/${projectId}/credentials`,
+        {
+          withCredentials: true,
+        }
+      );
+      return data;
+    } catch (error: any) {
+      toast.error(
+        error.response?.data?.message || "Failed to fetch project credentials"
       );
       throw error;
     }

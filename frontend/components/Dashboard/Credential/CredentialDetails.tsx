@@ -5,6 +5,8 @@ import { useCredentialStore } from "@/context/CredentialContext";
 import { useCredentialAccessStore } from "@/context/CredentialAccessContext";
 import { useUserStore } from "@/context/UserContext";
 import Loading from "@/components/Dashboard/Utils/Loading";
+import SearchableUserSelect from "@/components/Dashboard/Task/SearchableUserSelect";
+import DevelopmentCredentialView from "./DevelopmentCredentialView";
 import {
   KeyRound,
   Users,
@@ -24,6 +26,7 @@ export default function CredentialDetails({
   const {
     currentCredential,
     getCredential,
+    downloadEnvFile,
     credentialLoading,
   } = useCredentialStore();
 
@@ -36,7 +39,7 @@ export default function CredentialDetails({
     credentialAccessLoading,
   } = useCredentialAccessStore();
 
-  const { users, getUsers } = useUserStore();
+  const { getUsersForSelect } = useUserStore();
 
   const [selectedUser, setSelectedUser] = useState("");
 
@@ -44,7 +47,7 @@ export default function CredentialDetails({
     Promise.all([
       getCredential(credentialId),
       getCredentialAccesses(),
-      getUsers(),
+      getUsersForSelect(),
     ]);
   }, [credentialId]);
 
@@ -86,35 +89,52 @@ export default function CredentialDetails({
           <h1 className="text-2xl font-bold text-white">
             {currentCredential.name}
           </h1>
+          <span
+            className={`text-xs uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
+              currentCredential.credentialType === "development"
+                ? "border-indigo-500/40 bg-indigo-500/10 text-indigo-300"
+                : "border-white/10 bg-white/5 text-zinc-400"
+            }`}
+          >
+            {currentCredential.credentialType || "general"}
+          </span>
         </div>
 
-        <div className="space-y-3 text-sm">
-
-          <div className="flex items-center gap-2 text-zinc-300">
-            <User size={16} />
-            Username :
-            <span className="font-medium text-white">
-              {currentCredential.username}
-            </span>
-          </div>
-
-          {currentCredential.url && (
-            <div className="flex items-center gap-2 text-zinc-300">
-              <Globe size={16} />
-              <a
-                href={currentCredential.url}
-                target="_blank"
-                className="text-blue-400 hover:underline"
-              >
-                {currentCredential.url}
-              </a>
-            </div>
-          )}
-
+        <div className="space-y-4 text-sm">
           {currentCredential.description && (
             <p className="text-zinc-400">
               {currentCredential.description}
             </p>
+          )}
+
+          {currentCredential.credentialType === "development" ? (
+            <DevelopmentCredentialView
+              credential={currentCredential}
+              onDownloadEnv={downloadEnvFile}
+            />
+          ) : (
+            <>
+              <div className="flex items-center gap-2 text-zinc-300">
+                <User size={16} />
+                Username :
+                <span className="font-medium text-white">
+                  {currentCredential.general?.username || "N/A"}
+                </span>
+              </div>
+
+              {currentCredential.general?.url && (
+                <div className="flex items-center gap-2 text-zinc-300">
+                  <Globe size={16} />
+                  <a
+                    href={currentCredential.general.url}
+                    target="_blank"
+                    className="text-blue-400 hover:underline"
+                  >
+                    {currentCredential.general.url}
+                  </a>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -138,26 +158,22 @@ export default function CredentialDetails({
 
         <form
           onSubmit={handleGrantAccess}
-          className="flex gap-3 mb-8"
+          className="flex items-center gap-3 mb-8"
         >
-          <select
-            value={selectedUser}
-            onChange={(e) => setSelectedUser(e.target.value)}
-            className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white"
-          >
-            <option value="">Select User</option>
-
-            {users.map((user) => (
-              <option key={user._id} value={user._id}>
-                {user.name}
-              </option>
-            ))}
-          </select>
+          <div className="flex-1">
+            <SearchableUserSelect
+              value={selectedUser}
+              onChange={(userId) => setSelectedUser(userId)}
+              className="py-3 text-sm h-[46px]"
+              placeholder="Search users..."
+              dropdownDirection="up"
+            />
+          </div>
 
           <button
             type="submit"
             disabled={!selectedUser}
-            className="bg-white text-black rounded-xl px-5 flex items-center gap-2"
+            className="bg-white text-black rounded-xl px-5 flex items-center gap-2 font-semibold text-sm h-[46px] hover:bg-white/90 transition disabled:opacity-50 cursor-pointer shrink-0"
           >
             <Plus size={18} />
             Grant

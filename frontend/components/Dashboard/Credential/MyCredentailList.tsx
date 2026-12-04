@@ -16,6 +16,11 @@ import {
 
 import Loading from "@/components/Dashboard/Utils/Loading";
 import { useCredentialAccessStore } from "@/context/CredentialAccessContext";
+import { useCredentialStore } from "@/context/CredentialContext";
+import { useProjectStore } from "@/context/ProjectContext";
+import SearchableProjectSelect from "@/components/Dashboard/Task/SearchableProjectSelect";
+import DevelopmentCredentialView from "./DevelopmentCredentialView";
+import MyCredentialTable from "./MyCredentialTable";
 
 export default function MyCredentialList() {
   const {
@@ -23,6 +28,8 @@ export default function MyCredentialList() {
     getMyCredentialAccesses,
     credentialAccessLoading,
   } = useCredentialAccessStore();
+  const { downloadEnvFile } = useCredentialStore();
+  const { getMyProjectsForSelect } = useProjectStore();
 
   const [search, setSearch] = useState("");
   const [project, setProject] = useState("");
@@ -38,11 +45,16 @@ export default function MyCredentialList() {
     setOrder("desc");
   };
 
+  // Kept for commented card UI reference
   const [visiblePasswords, setVisiblePasswords] = useState<
     Record<string, boolean>
   >({});
 
   const [copiedField, setCopiedField] = useState<string | null>(null);
+
+  useEffect(() => {
+    getMyProjectsForSelect();
+  }, []);
 
   useEffect(() => {
     getMyCredentialAccesses({
@@ -100,15 +112,15 @@ export default function MyCredentialList() {
 
           <div>
             <label className="block text-xs text-zinc-400 mb-1">
-              Project Id
+              Project
             </label>
 
-            <input
-              type="text"
-              placeholder="Project Id..."
+            <SearchableProjectSelect
+              mode="my"
               value={project}
-              onChange={(e) => setProject(e.target.value)}
-              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition placeholder:text-white/30 focus:border-white/20 h-11 sm:h-10"
+              onChange={setProject}
+              className="py-2.5 sm:py-2 text-sm h-11 sm:h-10"
+              placeholder="All Projects"
             />
           </div>
 
@@ -181,10 +193,17 @@ export default function MyCredentialList() {
       </div>
 
       {credentialAccessLoading && myCredentialAccesses.length === 0 ? (
-        <Loading />
+        <div className="py-12 flex justify-center">
+          <Loading />
+        </div>
       ) : (
         <div className="p-6">
+          <MyCredentialTable
+            accesses={myCredentialAccesses}
+            onDownloadEnv={downloadEnvFile}
+          />
 
+          {/* Commented previous Card UI
           {myCredentialAccesses.length === 0 ? (
             <div className="bg-[#12151c] border border-white/5 rounded-2xl py-16 flex flex-col items-center">
               <KeyRound size={50} className="text-white/20 mb-4" />
@@ -214,9 +233,16 @@ export default function MyCredentialList() {
                       </div>
 
                       <div>
-                        <h2 className="text-lg font-semibold text-white">
-                          {credential.name}
-                        </h2>
+                        <div className="flex items-center gap-2">
+                          <h2 className="text-lg font-semibold text-white">
+                            {credential.name}
+                          </h2>
+                          {credential.credentialType === "development" && (
+                            <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border border-indigo-500/40 bg-indigo-500/10 text-indigo-300">
+                              development
+                            </span>
+                          )}
+                        </div>
 
                         {credential.project &&
                           typeof credential.project === "object" && (
@@ -242,110 +268,119 @@ export default function MyCredentialList() {
                         </div>
                       )}
 
-                      {/* Username */}
-                      <div>
-                        <p className="text-xs uppercase tracking-wide text-zinc-500 mb-1">
-                          Username
-                        </p>
+                      {credential.credentialType === "development" ? (
+                        <DevelopmentCredentialView
+                          credential={credential}
+                          onDownloadEnv={downloadEnvFile}
+                        />
+                      ) : (
+                        <>
+                          // Username
+                          <div>
+                            <p className="text-xs uppercase tracking-wide text-zinc-500 mb-1">
+                              Username
+                            </p>
 
-                        <div className="flex items-center justify-between rounded-lg bg-black/20 border border-white/10 px-3 py-2">
-                          <div className="flex items-center gap-2 overflow-hidden">
-                            <User size={15} className="text-white shrink-0" />
+                            <div className="flex items-center justify-between rounded-lg bg-black/20 border border-white/10 px-3 py-2">
+                              <div className="flex items-center gap-2 overflow-hidden">
+                                <User size={15} className="text-white shrink-0" />
 
-                            <span className="truncate text-white">
-                              {credential.username}
-                            </span>
+                                <span className="truncate text-white">
+                                  {credential.general?.username}
+                                </span>
+                              </div>
+
+                              <button
+                                onClick={() =>
+                                  copyToClipboard(
+                                    credential.general?.username || "",
+                                    `${access._id}-username`
+                                  )
+                                }
+                                className="text-zinc-400 hover:text-white transition"
+                              >
+                                {copiedField === `${access._id}-username` ? (
+                                  <Check size={16} className="text-green-400" />
+                                ) : (
+                                  <Copy size={16} />
+                                )}
+                              </button>
+                            </div>
                           </div>
 
-                          <button
-                            onClick={() =>
-                              copyToClipboard(
-                                credential.username,
-                                `${access._id}-username`
-                              )
-                            }
-                            className="text-zinc-400 hover:text-white transition"
-                          >
-                            {copiedField === `${access._id}-username` ? (
-                              <Check size={16} className="text-green-400" />
-                            ) : (
-                              <Copy size={16} />
-                            )}
-                          </button>
-                        </div>
-                      </div>
+                          // Password
+                          <div>
+                            <p className="text-xs uppercase tracking-wide text-zinc-500 mb-1">
+                              Password
+                            </p>
 
-                      {/* Password */}
-                      <div>
-                        <p className="text-xs uppercase tracking-wide text-zinc-500 mb-1">
-                          Password
-                        </p>
+                            <div className="flex items-center justify-between rounded-lg bg-black/20 border border-white/10 px-3 py-2 gap-3">
+                              <span className="font-mono text-green-400 break-all flex-1">
+                                {visiblePasswords[access._id]
+                                  ? credential.general?.password
+                                  : "•".repeat(
+                                    credential.general?.password?.length || 8
+                                  )}
+                              </span>
 
-                        <div className="flex items-center justify-between rounded-lg bg-black/20 border border-white/10 px-3 py-2 gap-3">
-                          <span className="font-mono text-green-400 break-all flex-1">
-                            {visiblePasswords[access._id]
-                              ? credential.password
-                              : "•".repeat(
-                                credential.password?.length || 8
-                              )}
-                          </span>
+                              <div className="flex items-center gap-3 shrink-0">
+                                <button
+                                  onClick={() =>
+                                    setVisiblePasswords((prev) => ({
+                                      ...prev,
+                                      [access._id]: !prev[access._id],
+                                    }))
+                                  }
+                                  className="text-zinc-400 hover:text-white transition"
+                                >
+                                  {visiblePasswords[access._id] ? (
+                                    <EyeOff size={16} />
+                                  ) : (
+                                    <Eye size={16} />
+                                  )}
+                                </button>
 
-                          <div className="flex items-center gap-3 shrink-0">
-                            <button
-                              onClick={() =>
-                                setVisiblePasswords((prev) => ({
-                                  ...prev,
-                                  [access._id]: !prev[access._id],
-                                }))
-                              }
-                              className="text-zinc-400 hover:text-white transition"
-                            >
-                              {visiblePasswords[access._id] ? (
-                                <EyeOff size={16} />
-                              ) : (
-                                <Eye size={16} />
-                              )}
-                            </button>
-
-                            <button
-                              onClick={() =>
-                                copyToClipboard(
-                                  credential.password,
-                                  `${access._id}-password`
-                                )
-                              }
-                              className="text-zinc-400 hover:text-white transition"
-                            >
-                              {copiedField === `${access._id}-password` ? (
-                                <Check size={16} className="text-green-400" />
-                              ) : (
-                                <Copy size={16} />
-                              )}
-                            </button>
+                                <button
+                                  onClick={() =>
+                                    copyToClipboard(
+                                      credential.general?.password || "",
+                                      `${access._id}-password`
+                                    )
+                                  }
+                                  className="text-zinc-400 hover:text-white transition"
+                                >
+                                  {copiedField === `${access._id}-password` ? (
+                                    <Check size={16} className="text-green-400" />
+                                  ) : (
+                                    <Copy size={16} />
+                                  )}
+                                </button>
+                              </div>
+                            </div>
                           </div>
-                        </div>
-                      </div>
 
-                      {/* Website */}
-                      {credential.url && (
-                        <div>
-                          <p className="text-xs uppercase tracking-wide text-zinc-500 mb-1">
-                            Website
-                          </p>
+                          // Website
+                          {credential.general?.url && (
+                            <div>
+                              <p className="text-xs uppercase tracking-wide text-zinc-500 mb-1">
+                                Website
+                              </p>
 
-                          <a
-                            href={credential.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center gap-2 text-blue-400 hover:underline break-all"
-                          >
-                            <Globe size={15} />
-                            {credential.url}
-                          </a>
-                        </div>
+                              <a
+                                href={credential.general.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center gap-2 text-blue-400 hover:underline break-all"
+                              >
+                                <Globe size={15} />
+                                {credential.general.url}
+                              </a>
+                            </div>
+                          )}
+                        </>
                       )}
 
-                      {/* Shared By */}
+                      // Shared By
                       {access.grantedBy &&
                         typeof access.grantedBy === "object" && (
                           <div>
@@ -359,7 +394,7 @@ export default function MyCredentialList() {
                           </div>
                         )}
 
-                      {/* Shared Date */}
+                      // Shared Date
                       <div className="pt-4 border-t border-white/10 flex items-center gap-2 text-xs text-zinc-500">
                         <Calendar size={14} />
                         Shared on{" "}
@@ -371,6 +406,7 @@ export default function MyCredentialList() {
               })}
             </div>
           )}
+          */}
         </div>
       )}
     </section>

@@ -12,6 +12,7 @@ interface SearchableUserSelectProps {
   placeholder?: string;
   disabled?: boolean;
   className?: string;
+  dropdownDirection?: "down" | "up" | "auto";
 }
 
 export default function SearchableUserSelect({
@@ -21,9 +22,11 @@ export default function SearchableUserSelect({
   placeholder = "Search users...",
   disabled = false,
   className,
+  dropdownDirection = "auto",
 }: SearchableUserSelectProps) {
   const { selectorUsers, getUsersForSelect } = useUserStore();
   const [isOpen, setIsOpen] = useState(false);
+  const [openUp, setOpenUp] = useState(dropdownDirection === "up");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
   const [options, setOptions] = useState<User[]>([]);
@@ -56,12 +59,25 @@ export default function SearchableUserSelect({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Fetch initial users when dropdown is opened
+  // Fetch initial users and determine dropdown placement when opened
   useEffect(() => {
     if (isOpen) {
+      if (dropdownDirection === "up") {
+        setOpenUp(true);
+      } else if (dropdownDirection === "down") {
+        setOpenUp(false);
+      } else if (containerRef.current) {
+        const rect = containerRef.current.getBoundingClientRect();
+        const spaceBelowViewport = window.innerHeight - rect.bottom;
+        const spaceBelowDocument =
+          document.documentElement.scrollHeight - (rect.bottom + window.scrollY);
+        const spaceBelow = Math.min(spaceBelowViewport, spaceBelowDocument);
+        const spaceAbove = rect.top;
+        setOpenUp(spaceBelow < 320 && spaceAbove > spaceBelow);
+      }
       loadAssignableUsers("");
     }
-  }, [isOpen]);
+  }, [isOpen, dropdownDirection]);
 
   const loadAssignableUsers = async (searchQuery: string) => {
     setLoading(true);
@@ -138,7 +154,11 @@ export default function SearchableUserSelect({
 
       {/* Dropdown Overlay */}
       {isOpen && (
-        <div className="absolute z-50 w-full mt-2 border border-white/10 rounded-xl bg-[#12151c] shadow-2xl p-2 max-h-[300px] flex flex-col">
+        <div
+          className={`absolute z-50 w-full border border-white/10 rounded-xl bg-[#12151c] shadow-2xl p-2 max-h-[300px] flex flex-col ${
+            openUp ? "bottom-full mb-2" : "top-full mt-2"
+          }`}
+        >
           {/* Search Box */}
           <div className="relative flex items-center mb-2 shrink-0">
             <Search className="absolute left-3 text-white/30 pointer-events-none" size={16} />

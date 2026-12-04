@@ -2,11 +2,13 @@
 
 import React, { useEffect, useState } from "react";
 import { useCredentialStore } from "@/context/CredentialContext";
+import { useProjectStore } from "@/context/ProjectContext";
 import Modal from "@/components/Dashboard/Utils/Modal";
 import Loading from "@/components/Dashboard/Utils/Loading";
 import ConfirmModal from "@/components/Dashboard/Utils/ConfirmModal";
 import CreateCredential from "./CreateCredential";
 import EditCredential from "./EditCredential";
+import SearchableProjectSelect from "@/components/Dashboard/Task/SearchableProjectSelect";
 import { Plus, Search, Eye, EyeOff, Copy, Check, ExternalLink, ChevronLeft, ChevronRight, RefreshCcw } from "lucide-react";
 import { toast } from "react-toastify";
 import { useRouter } from "next/navigation";
@@ -16,10 +18,12 @@ export default function ListCredential() {
   const {
     credentials,
     getCredentials,
+    getCredential,
     credentialLoading,
     deleteCredential,
     totalCredentials,
   } = useCredentialStore();
+  const { getProjectsForSelect } = useProjectStore();
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -31,15 +35,20 @@ export default function ListCredential() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
+  const [credentialType, setCredentialType] = useState("");
+  const [selectedProject, setSelectedProject] = useState("");
 
   const handleResetFilters = () => {
     setSearch("");
+    setCredentialType("");
+    setSelectedProject("");
     setPage(1);
     setLimit(10);
   };
 
   // Manage visibility states for individual credential passwords
   const [visiblePasswords, setVisiblePasswords] = useState<Record<string, boolean>>({});
+  const [revealedPasswords, setRevealedPasswords] = useState<Record<string, string>>({});
   // Manage copy states for animation feedback
   const [copiedStates, setCopiedStates] = useState<Record<string, boolean>>({});
 
@@ -52,10 +61,14 @@ export default function ListCredential() {
     return () => clearTimeout(handler);
   }, [search]);
 
+  useEffect(() => {
+    getProjectsForSelect();
+  }, []);
+
   // Fetch credentials
   useEffect(() => {
-    getCredentials({ page, limit, search: debouncedSearch });
-  }, [page, limit, debouncedSearch]);
+    getCredentials({ page, limit, search: debouncedSearch, credentialType, project: selectedProject });
+  }, [page, limit, debouncedSearch, credentialType, selectedProject]);
 
   const handleFilterChange = (setter: Function, value: any) => {
     setter(value);
@@ -67,12 +80,43 @@ export default function ListCredential() {
       await deleteCredential(selectedCredentialId);
       setIsDeleteModalOpen(false);
       setSelectedCredentialId(null);
-      getCredentials({ page, limit, search: debouncedSearch });
+      getCredentials({ page, limit, search: debouncedSearch, credentialType, project: selectedProject });
     }
   };
 
-  const togglePasswordVisibility = (id: string) => {
-    setVisiblePasswords((prev) => ({ ...prev, [id]: !prev[id] }));
+  const resolvePassword = async (cred: (typeof credentials)[number]) => {
+    if (revealedPasswords[cred._id] !== undefined) {
+      return revealedPasswords[cred._id];
+    }
+    try {
+      const res = await getCredential(cred._id);
+      const data = res?.data;
+      const secret =
+        data?.credentialType === "development"
+          ? data?.development?.adminAccess?.password || ""
+          : data?.general?.password || "";
+      setRevealedPasswords((prev) => ({ ...prev, [cred._id]: secret }));
+      return secret;
+    } catch {
+      return "";
+    }
+  };
+
+  const togglePasswordVisibility = async (cred: (typeof credentials)[number]) => {
+    const nextVisible = !visiblePasswords[cred._id];
+    if (nextVisible && revealedPasswords[cred._id] === undefined) {
+      await resolvePassword(cred);
+    }
+    setVisiblePasswords((prev) => ({ ...prev, [cred._id]: nextVisible }));
+  };
+
+  const handleCopyPassword = async (cred: (typeof credentials)[number]) => {
+    const secret = await resolvePassword(cred);
+    if (!secret) {
+      toast.error("No password available to copy.");
+      return;
+    }
+    await copyToClipboard(secret, "Password", cred._id);
   };
 
   const copyToClipboard = async (text: string, type: string, id: string) => {
@@ -105,8 +149,8 @@ export default function ListCredential() {
         </div>
 
         <button
-          onClick={() => setIsCreateModalOpen(true)}
-          // onClick={() => router.push("/dashboard/credential-create")}
+          // onClick={() => setIsCreateModalOpen(true)}
+          onClick={() => router.push("/dashboard/credential-create")}
           className="flex items-center gap-2 bg-white text-black px-4 py-2.5 rounded-xl font-semibold hover:bg-white/90 transition cursor-pointer shrink-0"
         >
           <Plus size={18} />
@@ -116,7 +160,7 @@ export default function ListCredential() {
 
       {/* FILTERS */}
       <div className="px-4 sm:px-6 py-4 border-b border-white/5 bg-[#0c0f14] shrink-0">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
           {/* Search */}
           <div className="col-span-2 lg:col-span-2">
             <label className="block text-xs text-zinc-400 mb-1">
@@ -129,6 +173,35 @@ export default function ListCredential() {
               onChange={(e) => setSearch(e.target.value)}
               className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition placeholder:text-white/30 focus:border-white/20 h-11 sm:h-10"
             />
+          </div>
+
+          {/* Project */}
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">
+              Project
+            </label>
+            <SearchableProjectSelect
+              value={selectedProject}
+              onChange={(projectId) => handleFilterChange(setSelectedProject, projectId)}
+              className="py-2.5 sm:py-2 text-sm h-11 sm:h-10"
+              placeholder="All Projects"
+            />
+          </div>
+
+          {/* Credential Type */}
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">
+              Type
+            </label>
+            <select
+              value={credentialType}
+              onChange={(e) => handleFilterChange(setCredentialType, e.target.value)}
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
+            >
+              <option value="" className="bg-[#12151c]">All Types</option>
+              <option value="general" className="bg-[#12151c]">General</option>
+              <option value="development" className="bg-[#12151c]">Development</option>
+            </select>
           </div>
 
           {/* Limit / Page Size */}
@@ -191,13 +264,37 @@ export default function ListCredential() {
                 ) : (
                   credentials.map((cred) => {
                     const isPassVisible = !!visiblePasswords[cred._id];
+                    const isDev = cred.credentialType === "development";
+                    const displayUsername = isDev
+                      ? cred.development?.adminAccess?.username || ""
+                      : cred.general?.username || "";
+                    const hasPass = isDev
+                      ? Boolean(cred.development?.adminAccess?.hasPassword)
+                      : Boolean(cred.general?.hasPassword);
+                    const revealedPass = revealedPasswords[cred._id] || "";
+                    const displayUrl = isDev
+                      ? cred.development?.livePublicUrl ||
+                      cred.development?.adminAccess?.url ||
+                      cred.development?.sourceRepo?.repoUrl ||
+                      cred.development?.designUrl
+                      : cred.general?.url;
                     const userCopyKey = `${cred._id}-Username`;
                     const passCopyKey = `${cred._id}-Password`;
 
                     return (
                       <tr key={cred._id} className="hover:bg-white/[0.02] transition">
                         <td className="px-6 py-4 font-medium text-white">
-                          <div>{cred.name}</div>
+                          <div className="flex items-center gap-2">
+                            <span>{cred.name}</span>
+                            <span
+                              className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border ${cred.credentialType === "development"
+                                  ? "border-indigo-500/40 bg-indigo-500/10 text-indigo-300"
+                                  : "border-white/10 bg-white/5 text-zinc-400"
+                                }`}
+                            >
+                              {cred.credentialType || "general"}
+                            </span>
+                          </div>
                           {cred.description && (
                             <div className="text-xs text-zinc-500 mt-1 truncate max-w-xs" title={cred.description}>
                               {cred.description}
@@ -214,11 +311,11 @@ export default function ListCredential() {
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-2">
                             <span className="text-zinc-300 truncate max-w-[120px]">
-                              {cred.username || <em className="text-zinc-600">None</em>}
+                              {displayUsername || <em className="text-zinc-600">None</em>}
                             </span>
-                            {cred.username && (
+                            {displayUsername && (
                               <button
-                                onClick={() => copyToClipboard(cred.username!, "Username", cred._id)}
+                                onClick={() => copyToClipboard(displayUsername, "Username", cred._id)}
                                 className="text-zinc-500 hover:text-white transition cursor-pointer"
                                 title="Copy username"
                               >
@@ -230,23 +327,23 @@ export default function ListCredential() {
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-2">
                             <span className="text-zinc-300 font-mono">
-                              {isPassVisible ? (
-                                cred.password || <em className="text-zinc-600">None</em>
+                              {hasPass ? (
+                                isPassVisible ? (revealedPass || "••••••••") : "••••••••"
                               ) : (
-                                "••••••••"
+                                <em className="text-zinc-600 font-sans">None</em>
                               )}
                             </span>
-                            {cred.password && (
+                            {hasPass && (
                               <>
                                 <button
-                                  onClick={() => togglePasswordVisibility(cred._id)}
+                                  onClick={() => togglePasswordVisibility(cred)}
                                   className="text-zinc-500 hover:text-white transition cursor-pointer"
                                   title={isPassVisible ? "Hide password" : "Show password"}
                                 >
                                   {isPassVisible ? <EyeOff size={14} /> : <Eye size={14} />}
                                 </button>
                                 <button
-                                  onClick={() => copyToClipboard(cred.password!, "Password", cred._id)}
+                                  onClick={() => handleCopyPassword(cred)}
                                   className="text-zinc-500 hover:text-white transition cursor-pointer"
                                   title="Copy password"
                                 >
@@ -257,14 +354,14 @@ export default function ListCredential() {
                           </div>
                         </td>
                         <td className="px-6 py-4">
-                          {cred.url ? (
+                          {displayUrl ? (
                             <a
-                              href={cred.url.startsWith("http") ? cred.url : `https://${cred.url}`}
+                              href={displayUrl.startsWith("http") ? displayUrl : `https://${displayUrl}`}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1 text-blue-400 hover:underline transition"
                             >
-                              <span className="truncate max-w-[150px]">{cred.url}</span>
+                              <span className="truncate max-w-[150px]">{displayUrl}</span>
                               <ExternalLink size={12} className="shrink-0" />
                             </a>
                           ) : (
@@ -313,7 +410,7 @@ export default function ListCredential() {
               <span className="text-sm text-zinc-400">
                 Showing {Math.min((page - 1) * limit + 1, totalCredentials)} - {Math.min(page * limit, totalCredentials)} of {totalCredentials} credentials
               </span>
-              
+
               <div className="flex items-center gap-3">
                 <button
                   disabled={page === 1 || credentialLoading}
@@ -323,7 +420,7 @@ export default function ListCredential() {
                   <ChevronLeft size={16} />
                   <span>Previous</span>
                 </button>
-                
+
                 <span className="text-sm text-zinc-400">
                   Page {page} of {totalPages}
                 </span>
@@ -351,7 +448,7 @@ export default function ListCredential() {
         <CreateCredential
           onClose={() => {
             setIsCreateModalOpen(false);
-            getCredentials({ page, limit, search: debouncedSearch });
+            getCredentials({ page, limit, search: debouncedSearch, credentialType, project: selectedProject });
           }}
         />
       </Modal>
@@ -367,7 +464,7 @@ export default function ListCredential() {
             credentialId={selectedCredentialId}
             onClose={() => {
               setIsEditModalOpen(false);
-              getCredentials({ page, limit, search: debouncedSearch });
+              getCredentials({ page, limit, search: debouncedSearch, credentialType, project: selectedProject });
             }}
           />
         )}

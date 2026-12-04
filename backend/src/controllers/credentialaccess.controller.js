@@ -2,7 +2,7 @@ import CredentialAccess from "../models/credentialaccess.model.js";
 import Credential from "../models/credential.model.js";
 import User from "../models/user.model.js";
 import Project from "../models/project.model.js";
-import { decrypt } from "../utils/encryption.js";
+import { formatCredentialResponse } from "../utils/credentialHelper.js";
 
 const SECRET_KEY = process.env.CREDENTIAL_SECRET_KEY;
 
@@ -64,7 +64,7 @@ export const adminCreateCredentialAccess = async (req, res) => {
 export const adminGetCredentialAccesses = async (req, res) => {
     try {
         const accesses = await CredentialAccess.find()
-            .populate("credential", "name")
+            .populate("credential", "name credentialType")
             .populate("user", "name email")
             .populate("grantedBy", "name")
             .populate("revokedBy", "name")
@@ -87,7 +87,7 @@ export const adminGetCredentialAccesses = async (req, res) => {
 export const adminGetCredentialAccessById = async (req, res) => {
     try {
         const access = await CredentialAccess.findById(req.params.id)
-            .populate("credential", "name")
+            .populate("credential", "name credentialType")
             .populate("user", "name email")
             .populate("grantedBy", "name")
             .populate("revokedBy", "name");
@@ -319,7 +319,7 @@ export const frontendGetCredentialAccesses = async (req, res) => {
         const accesses = await CredentialAccess.find({
             user: { $in: userIds },
         })
-            .populate("credential", "name")
+            .populate("credential", "name credentialType")
             .populate("user", "name email")
             .populate("grantedBy", "name")
             .populate("revokedBy", "name")
@@ -342,7 +342,7 @@ export const frontendGetCredentialAccesses = async (req, res) => {
 export const frontendGetCredentialAccessById = async (req, res) => {
     try {
         const access = await CredentialAccess.findById(req.params.id)
-            .populate("credential")
+            .populate("credential", "name credentialType description")
             .populate("user")
             .populate("grantedBy", "name")
             .populate("revokedBy", "name");
@@ -577,18 +577,12 @@ export const frontendGetMyCredentialAccesses = async (req, res) => {
         const data = accesses
             .filter((item) => item.credential && item.credential.project && item.credential.project.customer?.toString() === req.user.customer)
             .map((item) => {
-                const credential = item.credential.toObject();
-
                 return {
                     ...item.toObject(),
-                    credential: {
-                        ...credential,
-                        password: decrypt(
-                            credential.encryptedPassword,
-                            credential.encryptedIv,
-                            SECRET_KEY
-                        ),
-                    },
+                    credential: formatCredentialResponse(item.credential, SECRET_KEY, {
+                        includeSecrets: true,
+                        includeEnvContent: true,
+                    }),
                 };
             });
 

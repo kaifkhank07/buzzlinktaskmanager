@@ -6,10 +6,13 @@ import RefreshToken from "../models/refreshtoken.model.js";
 import Department from "../models/department.model.js";
 import Role from "../models/role.model.js";
 import Task from "../models/task.model.js";
+import CredentialAccess from "../models/credentialaccess.model.js";
 import { encrypt, decrypt } from "../utils/encryption.js";
+import { formatCredentialResponse } from "../utils/credentialHelper.js";
 import { sendOtpEmail } from "../utils/email.js";
 
 const SECRET_KEY = process.env.USER_PASSWORD_SECRET_KEY;
+const CREDENTIAL_SECRET_KEY = process.env.CREDENTIAL_SECRET_KEY;
 const OTP_SECRET_KEY = process.env.OTP_SECRET_KEY;
 
 const hashToken = (token) => {
@@ -1349,6 +1352,81 @@ export const frontendGetUserTasks = async (req, res) => {
                 inProgress,
                 todo,
                 review,
+            },
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Get User Shared Credentials (Frontend & Admin)
+export const frontendGetUserCredentials = async (req, res) => {
+    try {
+        const { userId } = req.params;
+
+        const targetUser = await User.findOne({ _id: userId, isDeleted: false }, "_id customer");
+        if (!targetUser) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found",
+            });
+        }
+
+        if (
+            req.user?.type !== "super-admin" &&
+            targetUser.customer?.toString() !== req.user?.customer
+        ) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found",
+            });
+        }
+
+        const accesses = await CredentialAccess.find({
+            user: userId,
+            isRevoked: false,
+        })
+            .populate({
+                path: "credential",
+                match: { isDeleted: false },
+                populate: {
+                    path: "project",
+                    select: "name type status customer",
+                },
+            })
+            .populate("grantedBy", "name email")
+            .sort({ createdAt: -1 });
+
+        const validAccesses = accesses.filter((item) => {
+            if (!item.credential) return false;
+            if (req.user?.type !== "super-admin") {
+                return item.credential.project?.customer?.toString() === req.user?.customer;
+            }
+            return true;
+        });
+
+        const data = validAccesses.map((item) => ({
+            ...item.toObject(),
+            credential: formatCredentialResponse(item.credential, CREDENTIAL_SECRET_KEY, {
+                includeSecrets: false,
+                includeEnvContent: false,
+            }),
+        }));
+
+        const total = data.length;
+        const general = data.filter((a) => a.credential.credentialType === "general").length;
+        const development = data.filter((a) => a.credential.credentialType === "development").length;
+
+        res.status(200).json({
+            success: true,
+            data,
+            stats: {
+                total,
+                general,
+                development,
             },
         });
     } catch (error) {

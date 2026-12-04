@@ -49,3 +49,5 @@ vps_credentials.txt
 backend/sample/
 backend/src/scripts/
 frontend/public/assets/Videos/
+
+docs/*

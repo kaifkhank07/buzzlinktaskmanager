@@ -1,5 +1,10 @@
 import Project from "../models/project.model.js";
 import Task from "../models/task.model.js";
+import Credential from "../models/credential.model.js";
+import CredentialAccess from "../models/credentialaccess.model.js";
+import { formatCredentialResponse } from "../utils/credentialHelper.js";
+
+const CREDENTIAL_SECRET_KEY = process.env.CREDENTIAL_SECRET_KEY;
 
 // ===========================
 // Super Admin APIs
@@ -490,14 +495,32 @@ export const frontendGetMyProjects = async (req, res) => {
             status = "",
             type = "",
             isDeleted,
+            sortBy = "createdAt",
+            order = "desc",
         } = req.query;
 
-        // Find all project IDs where current user has tasks
-        const projectIds = await Task.distinct("project", {
+        // Find project IDs from tasks assigned to current user
+        const taskProjectIds = await Task.distinct("project", {
             assignedTo: req.user.userId,
             project: { $ne: null },
             isDeleted: false,
         });
+
+        // Find project IDs from non-revoked credential accesses granted to current user
+        const credentialIds = await CredentialAccess.distinct("credential", {
+            user: req.user.userId,
+            isRevoked: false,
+        });
+
+        const credentialProjectIds = credentialIds.length
+            ? await Credential.distinct("project", {
+                  _id: { $in: credentialIds },
+                  project: { $ne: null },
+                  isDeleted: false,
+              })
+            : [];
+
+        const projectIds = [...taskProjectIds, ...credentialProjectIds];
 
         // Force Tenant Isolation
         const filter = {
@@ -524,11 +547,15 @@ export const frontendGetMyProjects = async (req, res) => {
             filter.isDeleted = isDeleted === "true";
         }
 
+        const allowedSortFields = ["name", "createdAt", "updatedAt"];
+        const sortField = allowedSortFields.includes(sortBy) ? sortBy : "createdAt";
+        const sortOrder = order === "asc" ? 1 : -1;
+
         const projects = await Project.find(filter)
             .populate("customer", "name customerId")
             .populate("client", "name clientId")
             .populate("createdBy", "name")
-            .sort({ createdAt: -1 })
+            .sort({ [sortField]: sortOrder })
             .skip(skip)
             .limit(limit);
 
@@ -575,6 +602,64 @@ export const frontendGetProjectTasks = async (req, res) => {
                 inProgress,
                 todo,
                 review,
+            },
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
+// Get Project Related Credentials (Frontend & Admin)
+export const frontendGetProjectCredentials = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const project = await Project.findOne({ _id: id, isDeleted: false }, "_id customer");
+        if (!project) {
+            return res.status(404).json({
+                success: false,
+                message: "Project not found",
+            });
+        }
+
+        if (
+            req.user?.type !== "super-admin" &&
+            project.customer?.toString() !== req.user?.customer
+        ) {
+            return res.status(404).json({
+                success: false,
+                message: "Project not found",
+            });
+        }
+
+        const credentials = await Credential.find({
+            project: id,
+            isDeleted: false,
+        })
+            .populate("createdBy", "name email")
+            .sort({ createdAt: -1 });
+
+        const data = credentials.map((cred) =>
+            formatCredentialResponse(cred, CREDENTIAL_SECRET_KEY, {
+                includeSecrets: false,
+                includeEnvContent: false,
+            })
+        );
+
+        const total = data.length;
+        const general = data.filter((c) => c.credentialType === "general").length;
+        const development = data.filter((c) => c.credentialType === "development").length;
+
+        res.status(200).json({
+            success: true,
+            data,
+            stats: {
+                total,
+                general,
+                development,
             },
         });
     } catch (error) {

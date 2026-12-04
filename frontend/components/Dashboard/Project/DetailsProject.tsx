@@ -21,6 +21,7 @@ import {
   ExternalLink,
   BarChart3,
   AlertCircle,
+  KeyRound,
 } from "lucide-react";
 import { format } from "date-fns";
 
@@ -29,11 +30,14 @@ interface DetailsProjectProps {
 }
 
 export default function DetailsProject({ projectId }: DetailsProjectProps) {
-  const { getProject, getProjectTasks, currentProject, projectLoading } = useProjectStore();
+  const { getProject, getProjectTasks, getProjectCredentials, currentProject, projectLoading } = useProjectStore();
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [projectTasks, setProjectTasks] = useState<any[]>([]);
   const [taskStats, setTaskStats] = useState<any>(null);
   const [tasksLoading, setTasksLoading] = useState(true);
+  const [projectCredentials, setProjectCredentials] = useState<any[]>([]);
+  const [credentialStats, setCredentialStats] = useState<any>(null);
+  const [credentialsLoading, setCredentialsLoading] = useState(true);
 
   const fetchProjectDataAndTasks = () => {
     if (projectId) {
@@ -48,6 +52,17 @@ export default function DetailsProject({ projectId }: DetailsProjectProps) {
         })
         .catch(() => {})
         .finally(() => setTasksLoading(false));
+
+      setCredentialsLoading(true);
+      getProjectCredentials(projectId)
+        .then((res: any) => {
+          if (res?.success) {
+            setProjectCredentials(res.data || []);
+            setCredentialStats(res.stats || null);
+          }
+        })
+        .catch(() => {})
+        .finally(() => setCredentialsLoading(false));
     }
   };
 
@@ -434,6 +449,138 @@ export default function DetailsProject({ projectId }: DetailsProjectProps) {
             <AlertCircle size={32} className="text-zinc-600 mb-2" />
             <p className="text-zinc-400 font-medium text-sm">No tasks currently registered under this project</p>
             <p className="text-zinc-600 text-xs mt-1">When tasks are created for this project, they will appear here automatically.</p>
+          </div>
+        )}
+      </div>
+
+      {/* Project Credentials Section */}
+      <div className="bg-[#12151c] border border-white/10 rounded-2xl p-6 shadow-xl space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-5">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 bg-indigo-500/10 border border-indigo-500/20 rounded-xl text-indigo-400">
+              <KeyRound size={22} />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold text-white tracking-tight">
+                Project Credentials
+              </h2>
+              <p className="text-xs text-zinc-400 mt-0.5">
+                All general and development credentials registered under this project
+              </p>
+            </div>
+          </div>
+
+          {credentialStats && (
+            <div className="flex items-center gap-2 flex-wrap text-xs font-medium">
+              <span className="px-3 py-1 bg-white/5 border border-white/10 rounded-lg text-zinc-300 flex items-center gap-1.5">
+                <BarChart3 size={14} className="text-indigo-400" />
+                Total: <strong>{credentialStats.total}</strong>
+              </span>
+              <span className="px-3 py-1 bg-zinc-500/10 border border-zinc-500/20 rounded-lg text-zinc-300">
+                General: <strong>{credentialStats.general}</strong>
+              </span>
+              <span className="px-3 py-1 bg-indigo-500/10 border border-indigo-500/20 rounded-lg text-indigo-400">
+                Development: <strong>{credentialStats.development}</strong>
+              </span>
+            </div>
+          )}
+        </div>
+
+        {credentialsLoading ? (
+          <div className="py-12 text-center text-zinc-500 text-sm animate-pulse">
+            Loading project credentials...
+          </div>
+        ) : projectCredentials && projectCredentials.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm whitespace-nowrap">
+              <thead>
+                <tr className="bg-white/[0.03] text-zinc-400 text-[11px] uppercase tracking-wider border-b border-white/5">
+                  <th className="py-3 px-4 rounded-tl-lg font-semibold">Credential Name</th>
+                  <th className="py-3 px-4 font-semibold">Type</th>
+                  <th className="py-3 px-4 font-semibold">Username / URL</th>
+                  <th className="py-3 px-4 font-semibold">Created By</th>
+                  <th className="py-3 px-4 font-semibold">Created Date</th>
+                  <th className="py-3 px-4 text-right rounded-tr-lg font-semibold">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {projectCredentials.map((cred) => {
+                  const isDev = cred.credentialType === "development";
+                  const displayUser = isDev
+                    ? cred.development?.adminAccess?.username || ""
+                    : cred.general?.username || "";
+                  const displayUrl = isDev
+                    ? cred.development?.livePublicUrl ||
+                      cred.development?.adminAccess?.url ||
+                      cred.development?.sourceRepo?.repoUrl ||
+                      cred.development?.designUrl ||
+                      ""
+                    : cred.general?.url || "";
+
+                  return (
+                    <tr key={cred._id} className="hover:bg-white/[0.02] transition duration-150">
+                      <td className="py-3.5 px-4 font-medium text-white">
+                        <div className="flex items-center gap-2">
+                          <KeyRound size={15} className="text-zinc-500 shrink-0" />
+                          <span className="truncate max-w-[220px] sm:max-w-[300px]">{cred.name}</span>
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${
+                            isDev
+                              ? "bg-indigo-500/10 text-indigo-400 border border-indigo-500/20"
+                              : "bg-zinc-500/10 text-zinc-300 border border-zinc-500/20"
+                          }`}
+                        >
+                          {cred.credentialType || "general"}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 text-zinc-300 text-xs">
+                        <div className="flex flex-col gap-0.5 max-w-[240px]">
+                          {displayUser && (
+                            <span className="truncate text-zinc-200">{displayUser}</span>
+                          )}
+                          {displayUrl ? (
+                            <a
+                              href={displayUrl.startsWith("http") ? displayUrl : `https://${displayUrl}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="truncate text-blue-400 hover:underline"
+                            >
+                              {displayUrl}
+                            </a>
+                          ) : (
+                            !displayUser && <span className="text-zinc-500 italic">N/A</span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4 text-zinc-300 text-xs">
+                        {cred.createdBy?.name || <span className="text-zinc-500 italic">N/A</span>}
+                      </td>
+                      <td className="py-3.5 px-4 text-zinc-400 text-xs font-medium">
+                        {formatShortDate(cred.createdAt)}
+                      </td>
+                      <td className="py-3.5 px-4 text-right">
+                        <Link
+                          href={`/dashboard/credential/${cred._id}`}
+                          className="inline-flex items-center gap-1 px-3 py-1 bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 rounded-lg text-xs font-medium text-indigo-400 transition duration-150"
+                        >
+                          <span>View</span>
+                          <ExternalLink size={12} />
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="py-12 bg-black/20 border border-white/5 rounded-xl text-center flex flex-col items-center justify-center">
+            <AlertCircle size={32} className="text-zinc-600 mb-2" />
+            <p className="text-zinc-400 font-medium text-sm">No credentials currently registered under this project</p>
+            <p className="text-zinc-600 text-xs mt-1">When credentials are added to this project, they will appear here automatically.</p>
           </div>
         )}
       </div>

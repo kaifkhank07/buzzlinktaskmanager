@@ -4,20 +4,9 @@ import { create } from "zustand";
 import axios from "axios";
 import { toast } from "react-toastify";
 
-export interface Credential {
-    _id: string;
-    name: string;
-    description?: string;
-    username: string;
-    password: string;
-    url?: string;
-    project?:
-    | {
-        _id: string;
-        name: string;
-    }
-    | string;
-}
+import type { Credential as FullCredential } from "./CredentialContext";
+
+export type Credential = FullCredential;
 
 export interface CredentialAccess {
     _id: string;

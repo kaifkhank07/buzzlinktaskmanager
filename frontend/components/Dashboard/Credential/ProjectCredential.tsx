@@ -1,57 +1,60 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Save,
   Trash2,
   Eye,
   EyeOff,
-  Globe,
   KeyRound,
   Plus,
+  Code2,
 } from "lucide-react";
 import { toast } from "react-toastify";
 
 import { useProjectStore } from "@/context/ProjectContext";
-import { useCredentialStore } from "@/context/CredentialContext";
+import { useCredentialStore, type CredentialType } from "@/context/CredentialContext";
 import { useAuthStore } from "@/context/AuthContext";
 import Modal from "@/components/Dashboard/Utils/Modal";
 import SearchableProjectSelect from "@/components/Dashboard/Task/SearchableProjectSelect";
+import DevelopmentCredentialFields, {
+  emptyDevelopmentFormState,
+  type DevelopmentFormState,
+} from "./DevelopmentCredentialFields";
 
 interface CredentialForm {
   templateId: string;
+  credentialType: CredentialType;
   name: string;
   description: string;
   username: string;
   password: string;
   url: string;
+  devFields: DevelopmentFormState;
 }
 
 const templates = [
   {
-    id: "facebook",
-    name: "Facebook",
-    description: "Facebook Business Manager",
-    url: "https://business.facebook.com",
-    icon: Globe,
-  },
-  {
-    id: "instagram",
-    name: "Instagram",
-    description: "Instagram Business Account",
-    url: "https://www.instagram.com",
-    icon: Globe,
-  },
-  {
-    id: "custom",
-    name: "Custom",
-    description: "Custom Credential",
+    id: "general",
+    credentialType: "general" as CredentialType,
+    name: "General",
+    description: "General Credential (URL, Username & Password)",
     url: "",
     icon: KeyRound,
+  },
+  {
+    id: "development",
+    credentialType: "development" as CredentialType,
+    name: "Development",
+    description: "Development Environment Credentials",
+    url: "",
+    icon: Code2,
   },
 ];
 
 export default function ProjectCredential() {
+  const router = useRouter();
   const { getProjectsForSelect } = useProjectStore();
   const {
     createMultipleCredentials,
@@ -87,26 +90,17 @@ export default function ProjectCredential() {
     const template = templates.find((t) => t.id === templateId);
     if (!template) return;
 
-    // Check duplicate if not custom
-    if (template.id !== "custom") {
-      const alreadyExists = credentials.some(
-        (item) => item.templateId === template.id
-      );
-      if (alreadyExists) {
-        toast.warning(`${template.name} credential is already added.`);
-        return;
-      }
-    }
-
     setCredentials((prev) => [
       ...prev,
       {
         templateId: template.id,
+        credentialType: template.credentialType,
         name: template.name,
         description: template.description,
         username: "",
         password: "",
         url: template.url,
+        devFields: emptyDevelopmentFormState(),
       },
     ]);
     toast.success(`${template.name} credential card added to list.`);
@@ -117,10 +111,10 @@ export default function ProjectCredential() {
     toast.info("Credential removed from list.");
   };
 
-  const updateField = (
+  const updateField = <K extends keyof CredentialForm>(
     index: number,
-    field: keyof CredentialForm,
-    value: string
+    field: K,
+    value: CredentialForm[K]
   ) => {
     setCredentials((prev) => {
       const copy = [...prev];
@@ -150,14 +144,12 @@ export default function ProjectCredential() {
       return;
     }
 
-    // Validation: make sure Name is filled for all items
     const missingNames = credentials.some((item) => !item.name.trim());
     if (missingNames) {
       toast.error("All credential cards must have a Name.");
       return;
     }
 
-    // Validation: make sure all names are unique
     const names = credentials.map((c) => c.name.trim());
     const hasDuplicateNames = new Set(names).size !== names.length;
     if (hasDuplicateNames) {
@@ -165,13 +157,36 @@ export default function ProjectCredential() {
       return;
     }
 
-    const payload = credentials.map((item) => ({
-      name: item.name.trim(),
-      description: item.description.trim(),
-      username: item.username.trim(),
-      password: item.password.trim(),
-      url: item.url.trim(),
-    }));
+    const payload = credentials.map((item) => {
+      if (item.credentialType === "development") {
+        return {
+          name: item.name.trim(),
+          credentialType: "development" as CredentialType,
+          description: item.description.trim(),
+          development: {
+            livePublicUrl: item.devFields.livePublicUrl.trim(),
+            designUrl: item.devFields.designUrl.trim(),
+            adminAccess: item.devFields.adminAccess,
+            serverHosting: item.devFields.serverHosting,
+            sourceRepo: item.devFields.sourceRepo,
+            cloudStorage: item.devFields.cloudStorage,
+            envFileContent: item.devFields.envFileContent,
+            envFileName: item.devFields.envFileName,
+          },
+        };
+      }
+
+      return {
+        name: item.name.trim(),
+        credentialType: "general" as CredentialType,
+        description: item.description.trim(),
+        general: {
+          username: item.username.trim(),
+          password: item.password.trim(),
+          url: item.url.trim(),
+        },
+      };
+    });
 
     try {
       await createMultipleCredentials({
@@ -184,6 +199,7 @@ export default function ProjectCredential() {
       setProjectId("");
       setCredentials([]);
       setShowPasswordList({});
+      router.push("/dashboard/credential");
     } catch (error) {
       console.error(error);
     }
@@ -229,7 +245,7 @@ export default function ProjectCredential() {
             <Plus size={40} className="text-zinc-500 mb-4" />
             <h3 className="text-lg font-semibold text-white">No Credentials Added</h3>
             <p className="text-sm text-zinc-400 mt-2 mb-6 max-w-sm">
-              Click the 'Add Credential' button above to select a template and configure it.
+              Click the &apos;Add Credential&apos; button below to select a template and configure it.
             </p>
             <button
               onClick={handleOpenTypeModal}
@@ -241,21 +257,25 @@ export default function ProjectCredential() {
           </div>
         ) : (
           <div className="space-y-6">
-            <h2 className="text-lg font-semibold border-b border-white/10 pb-2 mb-4">Added Credentials ({credentials.length})</h2>
+            <h2 className="text-lg font-semibold border-b border-white/10 pb-2 mb-4">
+              Added Credentials ({credentials.length})
+            </h2>
 
             <div className="grid gap-6 grid-cols-1 md:grid-cols-2">
               {credentials.map((credential, index) => {
                 const iconMap: Record<string, any> = {
-                  facebook: Globe,
-                  instagram: Globe,
-                  custom: KeyRound,
+                  general: KeyRound,
+                  development: Code2,
                 };
                 const Icon = iconMap[credential.templateId] || KeyRound;
+                const isDevelopment = credential.credentialType === "development";
 
                 return (
                   <div
                     key={index}
-                    className="rounded-2xl border border-white/10 bg-[#12151c] p-6"
+                    className={`rounded-2xl border border-white/10 bg-[#12151c] p-6 ${
+                      isDevelopment ? "md:col-span-2" : ""
+                    }`}
                   >
                     {/* Card Header */}
                     <div className="flex items-center justify-between gap-4 mb-6">
@@ -291,21 +311,11 @@ export default function ProjectCredential() {
                           type="text"
                           value={credential.name}
                           onChange={(e) => updateField(index, "name", e.target.value)}
-                          placeholder="e.g. Facebook Main Page"
-                          className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 outline-none focus:border-blue-500 text-white text-sm"
-                        />
-                      </div>
-
-                      {/* URL */}
-                      <div>
-                        <label className="mb-1.5 block text-xs font-medium text-zinc-400">
-                          URL
-                        </label>
-                        <input
-                          type="text"
-                          value={credential.url}
-                          onChange={(e) => updateField(index, "url", e.target.value)}
-                          placeholder="https://example.com"
+                          placeholder={
+                            isDevelopment
+                              ? "e.g. Production Web & API"
+                              : "e.g. Social Media, Dashboard Login"
+                          }
                           className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 outline-none focus:border-blue-500 text-white text-sm"
                         />
                       </div>
@@ -324,42 +334,66 @@ export default function ProjectCredential() {
                         />
                       </div>
 
-                      {/* Username */}
-                      <div>
-                        <label className="mb-1.5 block text-xs font-medium text-zinc-400">
-                          Username / Email
-                        </label>
-                        <input
-                          type="text"
-                          value={credential.username}
-                          onChange={(e) => updateField(index, "username", e.target.value)}
-                          placeholder="admin@example.com"
-                          className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 outline-none focus:border-blue-500 text-white text-sm"
+                      {isDevelopment ? (
+                        <DevelopmentCredentialFields
+                          value={credential.devFields}
+                          onChange={(next) => updateField(index, "devFields", next)}
+                          readEnvFileAsText
                         />
-                      </div>
+                      ) : (
+                        <>
+                          {/* URL */}
+                          <div>
+                            <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                              URL
+                            </label>
+                            <input
+                              type="text"
+                              value={credential.url}
+                              onChange={(e) => updateField(index, "url", e.target.value)}
+                              placeholder="https://example.com"
+                              className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 outline-none focus:border-blue-500 text-white text-sm"
+                            />
+                          </div>
 
-                      {/* Password */}
-                      <div>
-                        <label className="mb-1.5 block text-xs font-medium text-zinc-400">
-                          Password / Secret
-                        </label>
-                        <div className="relative">
-                          <input
-                            type={showPasswordList[index] ? "text" : "password"}
-                            value={credential.password}
-                            onChange={(e) => updateField(index, "password", e.target.value)}
-                            placeholder="••••••••"
-                            className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 pr-12 outline-none focus:border-blue-500 text-white text-sm font-mono"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => togglePasswordList(index)}
-                            className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white cursor-pointer"
-                          >
-                            {showPasswordList[index] ? <EyeOff size={16} /> : <Eye size={16} />}
-                          </button>
-                        </div>
-                      </div>
+                          {/* Username */}
+                          <div>
+                            <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                              Username / Email
+                            </label>
+                            <input
+                              type="text"
+                              value={credential.username}
+                              onChange={(e) => updateField(index, "username", e.target.value)}
+                              placeholder="admin@example.com"
+                              className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 outline-none focus:border-blue-500 text-white text-sm"
+                            />
+                          </div>
+
+                          {/* Password */}
+                          <div>
+                            <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+                              Password / Secret
+                            </label>
+                            <div className="relative">
+                              <input
+                                type={showPasswordList[index] ? "text" : "password"}
+                                value={credential.password}
+                                onChange={(e) => updateField(index, "password", e.target.value)}
+                                placeholder="••••••••"
+                                className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 pr-12 outline-none focus:border-blue-500 text-white text-sm font-mono"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => togglePasswordList(index)}
+                                className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white cursor-pointer"
+                              >
+                                {showPasswordList[index] ? <EyeOff size={16} /> : <Eye size={16} />}
+                              </button>
+                            </div>
+                          </div>
+                        </>
+                      )}
                     </div>
                   </div>
                 );

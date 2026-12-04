@@ -12,6 +12,7 @@ interface SearchableProjectSelectProps {
   placeholder?: string;
   disabled?: boolean;
   className?: string;
+  mode?: "all" | "my";
 }
 
 export default function SearchableProjectSelect({
@@ -21,8 +22,15 @@ export default function SearchableProjectSelect({
   placeholder = "Search projects...",
   disabled = false,
   className,
+  mode = "all",
 }: SearchableProjectSelectProps) {
-  const { selectorProjects, getProjectsForSelect } = useProjectStore();
+  const {
+    selectorProjects,
+    getProjectsForSelect,
+    mySelectorProjects,
+    getMyProjectsForSelect,
+  } = useProjectStore();
+  const activeSelectorProjects = mode === "my" ? mySelectorProjects : selectorProjects;
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
@@ -61,7 +69,11 @@ export default function SearchableProjectSelect({
   const loadProjects = async (searchQuery: string) => {
     setLoading(true);
     try {
-      await getProjectsForSelect(searchQuery);
+      if (mode === "my") {
+        await getMyProjectsForSelect(searchQuery);
+      } else {
+        await getProjectsForSelect(searchQuery);
+      }
     } catch (err) {
       console.error(err);
     } finally {
@@ -79,7 +91,7 @@ export default function SearchableProjectSelect({
   }, [search]);
 
   useEffect(() => {
-    let list = [...(selectorProjects || [])];
+    let list = [...(activeSelectorProjects || [])];
     if (initialProject && typeof initialProject === "object" && initialProject._id) {
       const exists = list.some((p) => p._id === initialProject._id);
       if (!exists) {
@@ -87,7 +99,7 @@ export default function SearchableProjectSelect({
       }
     }
     setOptions(list);
-  }, [selectorProjects, initialProject]);
+  }, [activeSelectorProjects, initialProject]);
 
   const handleSelect = (project: Project) => {
     onChange(project._id);

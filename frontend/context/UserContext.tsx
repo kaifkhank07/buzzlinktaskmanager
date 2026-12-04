@@ -61,6 +61,7 @@ interface UserStore {
   getUsersForSelect: (search?: string) => Promise<User[]>;
   getUser: (userId: string) => Promise<any>;
   getUserTasks: (userId: string) => Promise<any>;
+  getUserCredentials: (userId: string) => Promise<any>;
   updateUser: (
     userId: string,
     formData: Partial<User>
@@ -228,6 +229,24 @@ export const useUserStore = create<UserStore>((set, get) => ({
     } catch (error: any) {
       toast.error(
         error.response?.data?.message || "Failed to fetch user tasks"
+      );
+      throw error;
+    }
+  },
+
+  // GET USER SHARED CREDENTIALS
+  getUserCredentials: async (userId) => {
+    try {
+      const { data } = await axios.get(
+        `${get().backendUrl}/api/user/frontend/details/${userId}/credentials`,
+        {
+          withCredentials: true,
+        }
+      );
+      return data;
+    } catch (error: any) {
+      toast.error(
+        error.response?.data?.message || "Failed to fetch user credentials"
       );
       throw error;
     }
