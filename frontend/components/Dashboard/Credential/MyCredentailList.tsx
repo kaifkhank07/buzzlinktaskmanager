@@ -32,6 +32,7 @@ export default function MyCredentialList() {
   const { getMyProjectsForSelect } = useProjectStore();
 
   const [search, setSearch] = useState("");
+  const [scope, setScope] = useState("");
   const [project, setProject] = useState("");
   const [sharedDate, setSharedDate] = useState("");
   const [sortBy, setSortBy] = useState("createdAt");
@@ -39,6 +40,7 @@ export default function MyCredentialList() {
 
   const handleResetFilters = () => {
     setSearch("");
+    setScope("");
     setProject("");
     setSharedDate("");
     setSortBy("createdAt");
@@ -59,12 +61,13 @@ export default function MyCredentialList() {
   useEffect(() => {
     getMyCredentialAccesses({
       search,
+      scope,
       project,
       sharedDate,
       sortBy,
       order,
     });
-  }, [search, project, sharedDate, sortBy, order]);
+  }, [search, scope, project, sharedDate, sortBy, order]);
 
   const copyToClipboard = async (text: string, key: string) => {
     await navigator.clipboard.writeText(text);
@@ -94,7 +97,7 @@ export default function MyCredentialList() {
 
       {/* Filters */}
       <div className="px-4 sm:px-6 py-4 border-b border-white/5 bg-[#0c0f14]">
-        <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-7 gap-4">
 
           <div className="col-span-2 sm:col-span-1">
             <label className="block text-xs text-zinc-400 mb-1">
@@ -108,6 +111,34 @@ export default function MyCredentialList() {
               onChange={(e) => setSearch(e.target.value)}
               className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition placeholder:text-white/30 focus:border-white/20 h-11 sm:h-10"
             />
+          </div>
+
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">
+              Scope
+            </label>
+
+            <select
+              value={scope}
+              onChange={(e) => {
+                const nextScope = e.target.value;
+                setScope(nextScope);
+                if (nextScope === "company") {
+                  setProject("");
+                }
+              }}
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
+            >
+              <option value="" className="bg-[#12151c]">
+                All Scopes
+              </option>
+              <option value="project" className="bg-[#12151c]">
+                Project
+              </option>
+              <option value="company" className="bg-[#12151c]">
+                Company
+              </option>
+            </select>
           </div>
 
           <div>

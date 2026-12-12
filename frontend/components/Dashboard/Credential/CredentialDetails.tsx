@@ -102,6 +102,16 @@ export default function CredentialDetails({
             >
               {currentCredential.credentialType || "general"}
             </span>
+            {currentCredential.scope === "company" ? (
+              <span className="text-xs uppercase tracking-wider px-2.5 py-0.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 text-emerald-300">
+                Company
+              </span>
+            ) : currentCredential.project &&
+              typeof currentCredential.project === "object" ? (
+              <span className="text-xs px-2.5 py-0.5 rounded-full border border-white/10 bg-white/5 text-zinc-300">
+                Project: {currentCredential.project.name}
+              </span>
+            ) : null}
           </div>
 
           <Link

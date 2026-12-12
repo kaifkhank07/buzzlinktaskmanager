@@ -3,7 +3,12 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Loading from "@/components/Dashboard/Utils/Loading";
-import { useCredentialStore, type CredentialType } from "@/context/CredentialContext";
+import {
+  useCredentialStore,
+  type CredentialScope,
+  type CredentialType,
+} from "@/context/CredentialContext";
+import { toast } from "react-toastify";
 import { useProjectStore } from "@/context/ProjectContext";
 import { Eye, EyeOff, KeyRound, Save } from "lucide-react";
 import SearchableProjectSelect from "@/components/Dashboard/Task/SearchableProjectSelect";
@@ -26,6 +31,7 @@ export default function EditCredential({
   const [loading, setLoading] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [initialProject, setInitialProject] = useState<any>(null);
+  const [scope, setScope] = useState<CredentialScope>("project");
   const [credentialType, setCredentialType] = useState<CredentialType>("general");
   const [formData, setFormData] = useState({
     name: "",
@@ -47,6 +53,7 @@ export default function EditCredential({
         const gen = cred.general || {};
         const dev = cred.development || {};
         setInitialProject(cred.project);
+        setScope(cred.scope || (cred.project ? "project" : "company"));
         setCredentialType(cred.credentialType || "general");
         setFormData({
           name: cred.name || "",
@@ -122,11 +129,17 @@ export default function EditCredential({
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      if (scope === "project" && !formData.project) {
+        toast.error("Please select a project");
+        return;
+      }
+
       const base = {
         name: formData.name,
         description: formData.description,
         credentialType,
-        project: formData.project || undefined,
+        scope,
+        project: scope === "project" ? formData.project || undefined : undefined,
       };
 
       const payload =
@@ -211,7 +224,41 @@ export default function EditCredential({
         </div>
         */}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm text-white/60 mb-2">Credential Scope</label>
+          <div className="grid grid-cols-2 gap-3 max-w-md">
+            {([
+              { value: "project", label: "Project Credential" },
+              { value: "company", label: "Company Credential" },
+            ] as { value: CredentialScope; label: string }[]).map((item) => (
+              <button
+                key={item.value}
+                type="button"
+                onClick={() => {
+                  setScope(item.value);
+                  if (item.value === "company") {
+                    setFormData((prev) => ({ ...prev, project: "" }));
+                    setInitialProject(null);
+                  }
+                }}
+                className={`px-4 py-2.5 rounded-xl border text-sm font-medium transition cursor-pointer ${
+                  scope === item.value
+                    ? "bg-white text-black border-white"
+                    : "bg-white/[0.03] text-zinc-300 border-white/10 hover:border-white/25"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-zinc-500 mt-1.5">
+            {scope === "company"
+              ? "Company-wide credential not tied to a specific project."
+              : "Credential associated with a specific project."}
+          </p>
+        </div>
+
+        <div className={`grid grid-cols-1 ${scope === "project" ? "md:grid-cols-2" : ""} gap-4`}>
           <div>
             <label className="block text-sm text-white/60 mb-2">Credential Name</label>
             <input
@@ -223,21 +270,23 @@ export default function EditCredential({
             />
           </div>
 
-          <div>
-            <label className="block text-sm text-white/60 mb-2">Project</label>
-            <SearchableProjectSelect
-              value={formData.project}
-              onChange={(projectId) =>
-                setFormData((prev) => ({
-                  ...prev,
-                  project: projectId,
-                }))
-              }
-              initialProject={initialProject}
-              className="py-3 text-sm h-[48px]"
-              placeholder="Search project..."
-            />
-          </div>
+          {scope === "project" && (
+            <div>
+              <label className="block text-sm text-white/60 mb-2">Project</label>
+              <SearchableProjectSelect
+                value={formData.project}
+                onChange={(projectId) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    project: projectId,
+                  }))
+                }
+                initialProject={initialProject}
+                className="py-3 text-sm h-[48px]"
+                placeholder="Search project..."
+              />
+            </div>
+          )}
         </div>
 
         <div>

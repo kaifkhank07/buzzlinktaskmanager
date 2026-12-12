@@ -413,6 +413,9 @@ export default function DetailsUser({ userId }: DetailsUserProps) {
                 <BarChart3 size={14} className="text-indigo-400" />
                 Total: <strong>{credentialStats.total}</strong>
               </span>
+              <span className="px-3 py-1 bg-emerald-500/10 border border-emerald-500/20 rounded-lg text-emerald-300">
+                Company: <strong>{credentialStats.company ?? 0}</strong>
+              </span>
               <span className="px-3 py-1 bg-zinc-500/10 border border-zinc-500/20 rounded-lg text-zinc-300">
                 General: <strong>{credentialStats.general}</strong>
               </span>
@@ -465,7 +468,11 @@ export default function DetailsUser({ userId }: DetailsUserProps) {
                         </span>
                       </td>
                       <td className="py-3.5 px-4 text-zinc-300">
-                        {cred.project ? (
+                        {cred.scope === "company" ? (
+                          <span className="inline-flex items-center px-2.5 py-0.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 rounded-md text-xs font-medium">
+                            Company-Wide
+                          </span>
+                        ) : cred.project ? (
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-white/5 border border-white/10 rounded-md text-xs">
                             {cred.project.name}
                           </span>

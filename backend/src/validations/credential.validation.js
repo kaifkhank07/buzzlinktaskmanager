@@ -5,6 +5,11 @@ const optionalUrlSchema = z.preprocess(
   z.string().url("Invalid URL").optional()
 );
 
+const optionalIdSchema = z.preprocess(
+  (val) => (val === "" || val === null ? undefined : val),
+  z.string().optional()
+);
+
 const parseJsonObject = (val) => {
   if (typeof val === "string") {
     const trimmed = val.trim();
@@ -100,14 +105,32 @@ export const createCredentialSchema = z.object({
     .object({
       name: z.string().min(1, "Name is required"),
       credentialType: z.enum(["general", "development"]).default("general").optional(),
+      scope: z.enum(["project", "company"]).default("project").optional(),
       description: z.string().optional(),
-      project: z.string().min(1, "Project is required"),
+      project: optionalIdSchema,
+      customer: optionalIdSchema,
       general: generalSchema,
       development: developmentSchema,
-      createdBy: z.string().optional(),
+      createdBy: optionalIdSchema,
     })
     .strict()
     .superRefine((data, ctx) => {
+      const scope = data.scope || "project";
+      if (scope === "project" && !data.project) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["project"],
+          message: "Project is required",
+        });
+      }
+      if (scope === "company" && data.project) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["project"],
+          message: "Project cannot be assigned to a company credential",
+        });
+      }
+
       const type = data.credentialType || "general";
       if (type === "general") {
         if (!data.general?.username || !data.general.username.trim()) {
@@ -131,14 +154,17 @@ export const createCredentialSchema = z.object({
 export const createMultipleCredentialSchema = z.object({
   body: z
     .object({
-      project: z.string().min(1, "Project is required"),
-      createdBy: z.string().optional(),
+      scope: z.enum(["project", "company"]).default("project").optional(),
+      project: optionalIdSchema,
+      customer: optionalIdSchema,
+      createdBy: optionalIdSchema,
       credentials: z
         .array(
           z
             .object({
               name: z.string().min(1, "Name is required"),
               credentialType: z.enum(["general", "development"]).default("general").optional(),
+              scope: z.enum(["project", "company"]).optional(),
               description: z.string().optional(),
               general: generalSchema,
               development: developmentSchema,
@@ -147,7 +173,24 @@ export const createMultipleCredentialSchema = z.object({
         )
         .min(1),
     })
-    .strict(),
+    .strict()
+    .superRefine((data, ctx) => {
+      const scope = data.scope || "project";
+      if (scope === "project" && !data.project) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["project"],
+          message: "Project is required",
+        });
+      }
+      if (scope === "company" && data.project) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["project"],
+          message: "Project cannot be assigned to company credentials",
+        });
+      }
+    }),
 });
 
 export const updateCredentialSchema = z.object({
@@ -155,11 +198,22 @@ export const updateCredentialSchema = z.object({
     .object({
       name: z.string().optional(),
       credentialType: z.enum(["general", "development"]).optional(),
+      scope: z.enum(["project", "company"]).optional(),
       description: z.string().optional(),
-      project: z.string().optional(),
+      project: optionalIdSchema,
+      customer: optionalIdSchema,
       general: generalSchema,
       development: developmentSchema,
-      createdBy: z.string().optional(),
+      createdBy: optionalIdSchema,
     })
-    .strict(),
+    .strict()
+    .superRefine((data, ctx) => {
+      if (data.scope === "company" && data.project) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["project"],
+          message: "Project cannot be assigned to a company credential",
+        });
+      }
+    }),
 });

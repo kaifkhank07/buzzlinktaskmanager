@@ -301,13 +301,17 @@ export const frontendCreateCredentialAccess = async (req, res) => {
     try {
         const { credential, user } = req.body;
 
-        // Force Tenant Isolation: Check if credential's project and user belong to user's customer
+        // Force Tenant Isolation: Check if credential and user belong to user's customer
         const credentialExists = await Credential.findOne({
             _id: credential,
             isDeleted: false,
-        }).populate("project");
+        }).populate("project", "customer");
 
-        if (!credentialExists || !credentialExists.project || credentialExists.project.customer?.toString() !== req.user.customer) {
+        const credCustomerId =
+            credentialExists?.customer?.toString() ||
+            credentialExists?.project?.customer?.toString();
+
+        if (!credentialExists || credCustomerId !== req.user.customer) {
             return res.status(404).json({
                 success: false,
                 message: "Credential not found.",
@@ -317,6 +321,7 @@ export const frontendCreateCredentialAccess = async (req, res) => {
         const userExists = await User.findOne({
             _id: user,
             customer: req.user.customer,
+            isActive: true,
             isDeleted: false,
         });
 
@@ -435,9 +440,13 @@ export const frontendUpdateCredentialAccess = async (req, res) => {
             const credentialExists = await Credential.findOne({
                 _id: credential,
                 isDeleted: false,
-            }).populate("project");
+            }).populate("project", "customer");
 
-            if (!credentialExists || !credentialExists.project || credentialExists.project.customer?.toString() !== req.user.customer) {
+            const credCustomerId =
+                credentialExists?.customer?.toString() ||
+                credentialExists?.project?.customer?.toString();
+
+            if (!credentialExists || credCustomerId !== req.user.customer) {
                 return res.status(404).json({
                     success: false,
                     message: "Credential not found.",
@@ -449,6 +458,7 @@ export const frontendUpdateCredentialAccess = async (req, res) => {
             const userExists = await User.findOne({
                 _id: user,
                 customer: req.user.customer,
+                isActive: true,
                 isDeleted: false,
             });
 
@@ -573,6 +583,7 @@ export const frontendGetMyCredentialAccesses = async (req, res) => {
         const {
             search = "",
             project = "",
+            scope = "",
             sharedDate = "",
             sortBy = "createdAt",
             order = "desc",
@@ -598,23 +609,37 @@ export const frontendGetMyCredentialAccesses = async (req, res) => {
 
         const sortOrder = order === "asc" ? 1 : -1;
 
+        const credentialMatch = {
+            isDeleted: false,
+            ...(project && { project }),
+            ...(search && {
+                name: {
+                    $regex: search,
+                    $options: "i",
+                },
+            }),
+        };
+
+        if (scope === "company") {
+            credentialMatch.scope = "company";
+        } else if (scope === "project") {
+            credentialMatch.$or = [{ scope: "project" }, { scope: { $exists: false } }];
+        }
+
         let accesses = await CredentialAccess.find(filter)
             .populate({
                 path: "credential",
-                match: {
-                    isDeleted: false,
-                    ...(project && { project }),
-                    ...(search && {
-                        name: {
-                            $regex: search,
-                            $options: "i",
-                        },
-                    }),
-                },
-                populate: {
-                    path: "project",
-                    select: "name customer",
-                },
+                match: credentialMatch,
+                populate: [
+                    {
+                        path: "project",
+                        select: "name customer",
+                    },
+                    {
+                        path: "customer",
+                        select: "name customerId",
+                    },
+                ],
             })
             .populate("grantedBy", "name email")
             .sort({ [sortBy]: sortOrder })
@@ -622,7 +647,14 @@ export const frontendGetMyCredentialAccesses = async (req, res) => {
             .limit(limit);
 
         const data = accesses
-            .filter((item) => item.credential && item.credential.project && item.credential.project.customer?.toString() === req.user.customer)
+            .filter((item) => {
+                if (!item.credential) return false;
+                const credCustomerId =
+                    item.credential.customer?._id?.toString() ||
+                    item.credential.customer?.toString() ||
+                    item.credential.project?.customer?.toString();
+                return credCustomerId === req.user.customer;
+            })
             .map((item) => {
                 return {
                     ...item.toObject(),

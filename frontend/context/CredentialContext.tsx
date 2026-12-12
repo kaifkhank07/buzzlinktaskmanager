@@ -5,6 +5,7 @@ import axios from "axios";
 import { toast } from "react-toastify";
 
 export type CredentialType = "general" | "development";
+export type CredentialScope = "project" | "company";
 
 export interface GeneralCredential {
   username?: string;
@@ -75,7 +76,13 @@ export interface Credential {
   _id: string;
   name: string;
   credentialType: CredentialType;
+  scope?: CredentialScope;
   description: string;
+  customer?: {
+    _id: string;
+    name: string;
+    customerId?: string;
+  } | string | null;
   project?: {
     _id: string;
     name: string;
@@ -94,7 +101,9 @@ export interface Credential {
 export interface CreateCredentialData {
   name: string;
   credentialType?: CredentialType;
+  scope?: CredentialScope;
   description?: string;
+  customer?: string;
   project?: string;
   general?: GeneralCredential;
   development?: DevelopmentCredential & {
@@ -118,7 +127,9 @@ export interface CreateMultipleCredentialItem {
 }
 
 export interface CreateMultipleCredentialData {
-  project: string;
+  scope?: CredentialScope;
+  customer?: string;
+  project?: string;
   createdBy?: string;
   credentials: CreateMultipleCredentialItem[];
 }

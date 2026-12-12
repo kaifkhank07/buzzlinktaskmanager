@@ -61,6 +61,7 @@ interface CredentialAccessStore {
         params?: {
             search?: string;
             project?: string;
+            scope?: string;
             sharedDate?: string;
             sortBy?: string;
             order?: string;

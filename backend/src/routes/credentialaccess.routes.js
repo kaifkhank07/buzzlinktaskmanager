@@ -14,7 +14,12 @@ import {
     frontendDeleteCredentialAccess,
     frontendGetMyCredentialAccesses,
 } from "../controllers/credentialaccess.controller.js";
-import { authenticate, authorizeSuperAdmin } from "../middlewares/auth.js";
+import {
+    authenticate,
+    authorizeSuperAdmin,
+    authenticateActiveUser,
+    authorizePermission,
+} from "../middlewares/auth.js";
 import validate from "../middlewares/validate.js";
 import {
     createCredentialAccessValidation,
@@ -34,12 +39,12 @@ router.patch("/admin/revoke/:id", authenticate, authorizeSuperAdmin, validate(cr
 router.delete("/admin/delete/:id", authenticate, authorizeSuperAdmin, validate(credentialAccessIdValidation), adminDeleteCredentialAccess);
 
 // Frontend routes
-router.post("/frontend/create", authenticate, validate(createCredentialAccessValidation), frontendCreateCredentialAccess);
-router.get("/frontend/list", authenticate, frontendGetCredentialAccesses);
-router.get("/frontend/details/:id", authenticate, validate(credentialAccessIdValidation), frontendGetCredentialAccessById);
-router.put("/frontend/update/:id", authenticate, validate(credentialAccessIdValidation), validate(updateCredentialAccessValidation), frontendUpdateCredentialAccess);
-router.patch("/frontend/revoke/:id", authenticate, validate(credentialAccessIdValidation), validate(revokeCredentialAccessValidation), frontendRevokeCredentialAccess);
-router.delete("/frontend/delete/:id", authenticate, validate(credentialAccessIdValidation), frontendDeleteCredentialAccess);
-router.get("/frontend/my-credentials", authenticate, frontendGetMyCredentialAccesses);
+router.post("/frontend/create", authenticate, authorizePermission("create_credential"), validate(createCredentialAccessValidation), frontendCreateCredentialAccess);
+router.get("/frontend/list", authenticate, authorizePermission("create_credential"), frontendGetCredentialAccesses);
+router.get("/frontend/details/:id", authenticate, authorizePermission("create_credential"), validate(credentialAccessIdValidation), frontendGetCredentialAccessById);
+router.put("/frontend/update/:id", authenticate, authorizePermission("create_credential"), validate(credentialAccessIdValidation), validate(updateCredentialAccessValidation), frontendUpdateCredentialAccess);
+router.patch("/frontend/revoke/:id", authenticate, authorizePermission("create_credential"), validate(credentialAccessIdValidation), validate(revokeCredentialAccessValidation), frontendRevokeCredentialAccess);
+router.delete("/frontend/delete/:id", authenticate, authorizePermission("create_credential"), validate(credentialAccessIdValidation), frontendDeleteCredentialAccess);
+router.get("/frontend/my-credentials", authenticate, authenticateActiveUser, frontendGetMyCredentialAccesses);
 
 export default router;

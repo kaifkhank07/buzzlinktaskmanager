@@ -42,11 +42,13 @@ export default function ListCredential() {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [credentialType, setCredentialType] = useState("");
+  const [scope, setScope] = useState("");
   const [selectedProject, setSelectedProject] = useState("");
 
   const handleResetFilters = () => {
     setSearch("");
     setCredentialType("");
+    setScope("");
     setSelectedProject("");
     setPage(1);
     setLimit(10);
@@ -73,8 +75,8 @@ export default function ListCredential() {
 
   // Fetch credentials
   useEffect(() => {
-    getCredentials({ page, limit, search: debouncedSearch, credentialType, project: selectedProject });
-  }, [page, limit, debouncedSearch, credentialType, selectedProject]);
+    getCredentials({ page, limit, search: debouncedSearch, credentialType, scope, project: selectedProject });
+  }, [page, limit, debouncedSearch, credentialType, scope, selectedProject]);
 
   const handleFilterChange = (setter: Function, value: any) => {
     setter(value);
@@ -86,7 +88,7 @@ export default function ListCredential() {
       await deleteCredential(selectedCredentialId);
       setIsDeleteModalOpen(false);
       setSelectedCredentialId(null);
-      getCredentials({ page, limit, search: debouncedSearch, credentialType, project: selectedProject });
+      getCredentials({ page, limit, search: debouncedSearch, credentialType, scope, project: selectedProject });
     }
   };
 
@@ -190,7 +192,7 @@ export default function ListCredential() {
 
       {/* FILTERS */}
       <div className="px-4 sm:px-6 py-4 border-b border-white/5 bg-[#0c0f14] shrink-0">
-        <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-7 gap-4">
           {/* Search */}
           <div className="col-span-2 lg:col-span-2">
             <label className="block text-xs text-zinc-400 mb-1">
@@ -205,6 +207,29 @@ export default function ListCredential() {
             />
           </div>
 
+          {/* Scope */}
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">
+              Scope
+            </label>
+            <select
+              value={scope}
+              onChange={(e) => {
+                const nextScope = e.target.value;
+                setScope(nextScope);
+                if (nextScope === "company") {
+                  setSelectedProject("");
+                }
+                setPage(1);
+              }}
+              className="w-full px-4 py-2.5 sm:py-2 text-sm border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition focus:border-white/20 h-11 sm:h-10"
+            >
+              <option value="" className="bg-[#12151c]">All Scopes</option>
+              <option value="project" className="bg-[#12151c]">Project</option>
+              <option value="company" className="bg-[#12151c]">Company</option>
+            </select>
+          </div>
+
           {/* Project */}
           <div>
             <label className="block text-xs text-zinc-400 mb-1">
@@ -213,8 +238,9 @@ export default function ListCredential() {
             <SearchableProjectSelect
               value={selectedProject}
               onChange={(projectId) => handleFilterChange(setSelectedProject, projectId)}
+              disabled={scope === "company"}
               className="py-2.5 sm:py-2 text-sm h-11 sm:h-10"
-              placeholder="All Projects"
+              placeholder={scope === "company" ? "N/A (Company)" : "All Projects"}
             />
           </div>
 
@@ -318,8 +344,8 @@ export default function ListCredential() {
                             <span>{cred.name}</span>
                             <span
                               className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border ${cred.credentialType === "development"
-                                  ? "border-indigo-500/40 bg-indigo-500/10 text-indigo-300"
-                                  : "border-white/10 bg-white/5 text-zinc-400"
+                                ? "border-indigo-500/40 bg-indigo-500/10 text-indigo-300"
+                                : "border-white/10 bg-white/5 text-zinc-400"
                                 }`}
                             >
                               {cred.credentialType || "general"}
@@ -332,7 +358,11 @@ export default function ListCredential() {
                           )}
                         </td>
                         <td className="px-6 py-4 text-zinc-300">
-                          {typeof cred.project === "object" && cred.project ? (
+                          {cred.scope === "company" ? (
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
+                              Company
+                            </span>
+                          ) : typeof cred.project === "object" && cred.project ? (
                             <span className="text-zinc-250">{cred.project.name}</span>
                           ) : (
                             <span className="text-zinc-500">N/A</span>

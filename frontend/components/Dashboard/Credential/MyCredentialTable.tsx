@@ -69,7 +69,7 @@ export default function MyCredentialTable({
           <thead className="bg-white/5 text-white uppercase text-xs">
             <tr>
               <th className="px-6 py-4 rounded-tl-xl">Name</th>
-              <th className="px-6 py-4">Project</th>
+              <th className="px-6 py-4">Scope / Project</th>
               <th className="px-6 py-4">Username</th>
               <th className="px-6 py-4">Password</th>
               <th className="px-6 py-4">URL</th>
@@ -136,7 +136,11 @@ export default function MyCredentialTable({
                     </td>
 
                     <td className="px-6 py-4 text-zinc-300">
-                      {typeof cred.project === "object" && cred.project ? (
+                      {cred.scope === "company" ? (
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
+                          Company
+                        </span>
+                      ) : typeof cred.project === "object" && cred.project ? (
                         <span>{cred.project.name}</span>
                       ) : (
                         <span className="text-zinc-500">N/A</span>
@@ -282,13 +286,19 @@ export default function MyCredentialTable({
                 {selectedCredential.credentialType || "general"}
               </span>
 
-              {selectedCredential.project &&
+              {selectedCredential.scope === "company" ? (
+                <span className="px-2 py-0.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 uppercase tracking-wider">
+                  Company
+                </span>
+              ) : (
+                selectedCredential.project &&
                 typeof selectedCredential.project === "object" && (
                   <span className="inline-flex items-center gap-1.5">
                     <FolderKanban size={14} />
                     {selectedCredential.project.name}
                   </span>
-                )}
+                )
+              )}
 
               <span className="inline-flex items-center gap-1.5">
                 <Calendar size={14} />

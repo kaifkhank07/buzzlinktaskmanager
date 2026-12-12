@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useCredentialStore, type CredentialType } from "@/context/CredentialContext";
+import { useCredentialStore, type CredentialType, type CredentialScope } from "@/context/CredentialContext";
 import { useProjectStore } from "@/context/ProjectContext";
 import { useAuthStore } from "@/context/AuthContext";
 import { Eye, EyeOff } from "lucide-react";
@@ -17,6 +17,7 @@ export default function CreateCredential({ onClose }: { onClose: () => void }) {
   const profile = useAuthStore((state) => state.profile);
 
   const [showPassword, setShowPassword] = useState(false);
+  const [scope, setScope] = useState<CredentialScope>("project");
   const [credentialType, setCredentialType] = useState<CredentialType>("general");
   const [formData, setFormData] = useState({
     name: "",
@@ -48,7 +49,8 @@ export default function CreateCredential({ onClose }: { onClose: () => void }) {
         name: formData.name,
         description: formData.description,
         credentialType,
-        project: formData.project || undefined,
+        scope,
+        project: scope === "project" ? formData.project || undefined : undefined,
         createdBy: profile?._id,
       };
 
@@ -88,6 +90,36 @@ export default function CreateCredential({ onClose }: { onClose: () => void }) {
 
   return (
     <form onSubmit={handleCreate} className="space-y-4 mt-4 max-h-[75vh] overflow-y-auto pr-1">
+      <div>
+        <label className="block text-sm text-white/60 mb-2">Credential Scope</label>
+        <div className="grid grid-cols-2 gap-3">
+          {(
+            [
+              { value: "project", label: "Project" },
+              { value: "company", label: "Company" },
+            ] as { value: CredentialScope; label: string }[]
+          ).map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              onClick={() => {
+                setScope(option.value);
+                if (option.value === "company") {
+                  setFormData((prev) => ({ ...prev, project: "" }));
+                }
+              }}
+              className={`px-4 py-2.5 rounded-xl border text-sm font-medium transition cursor-pointer ${
+                scope === option.value
+                  ? "bg-white text-black border-white"
+                  : "bg-white/[0.03] text-zinc-300 border-white/10 hover:border-white/25"
+              }`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div>
         <label className="block text-sm text-white/60 mb-2">Credential Type</label>
         <div className="grid grid-cols-2 gap-3">
@@ -138,22 +170,24 @@ export default function CreateCredential({ onClose }: { onClose: () => void }) {
         />
       </div>
 
-      <div>
-        <label className="block text-sm text-white/60 mb-2">
-          Associated Project <span className="text-red-500">*</span>
-        </label>
-        <SearchableProjectSelect
-          value={formData.project}
-          onChange={(projectId) =>
-            setFormData((prev) => ({
-              ...prev,
-              project: projectId,
-            }))
-          }
-          className="py-3 text-sm h-[46px]"
-          placeholder="Search project..."
-        />
-      </div>
+      {scope === "project" && (
+        <div>
+          <label className="block text-sm text-white/60 mb-2">
+            Associated Project <span className="text-red-500">*</span>
+          </label>
+          <SearchableProjectSelect
+            value={formData.project}
+            onChange={(projectId) =>
+              setFormData((prev) => ({
+                ...prev,
+                project: projectId,
+              }))
+            }
+            className="py-3 text-sm h-[46px]"
+            placeholder="Search project..."
+          />
+        </div>
+      )}
 
       {credentialType === "general" ? (
         <>

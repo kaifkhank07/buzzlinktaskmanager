@@ -291,6 +291,17 @@ export const adminDeleteUser = async (req, res) => {
 
         await user.save();
 
+        await CredentialAccess.updateMany(
+            { user: user._id, isRevoked: false },
+            {
+                $set: {
+                    isRevoked: true,
+                    revokedAt: new Date(),
+                    revokedBy: req.user?.userId || null,
+                },
+            }
+        );
+
         res.status(200).json({
             success: true,
             message: "User deleted successfully",
@@ -634,6 +645,17 @@ export const frontendDeleteUser = async (req, res) => {
         user.deletedBy = req.user.userId;
 
         await user.save();
+
+        await CredentialAccess.updateMany(
+            { user: user._id, isRevoked: false },
+            {
+                $set: {
+                    isRevoked: true,
+                    revokedAt: new Date(),
+                    revokedBy: req.user?.userId || null,
+                },
+            }
+        );
 
         res.status(200).json({
             success: true,
@@ -1403,7 +1425,10 @@ export const frontendGetUserCredentials = async (req, res) => {
         const validAccesses = accesses.filter((item) => {
             if (!item.credential) return false;
             if (req.user?.type !== "super-admin") {
-                return item.credential.project?.customer?.toString() === req.user?.customer;
+                const credCustomer =
+                    item.credential.customer?.toString() ||
+                    item.credential.project?.customer?.toString();
+                return credCustomer === req.user?.customer;
             }
             return true;
         });
@@ -1417,6 +1442,8 @@ export const frontendGetUserCredentials = async (req, res) => {
         }));
 
         const total = data.length;
+        const project = data.filter((a) => a.credential.scope !== "company").length;
+        const company = data.filter((a) => a.credential.scope === "company").length;
         const general = data.filter((a) => a.credential.credentialType === "general").length;
         const development = data.filter((a) => a.credential.credentialType === "development").length;
 
@@ -1425,6 +1452,8 @@ export const frontendGetUserCredentials = async (req, res) => {
             data,
             stats: {
                 total,
+                project,
+                company,
                 general,
                 development,
             },

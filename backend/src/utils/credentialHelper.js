@@ -75,12 +75,17 @@ const buildEncryptedEnvFile = ({ file, content, fileName, existingEnv, removeEnv
  */
 export const buildCredentialPayload = (body, { existing = null, file = null, secretKey } = {}) => {
     const credentialType = body.credentialType ?? existing?.credentialType ?? "general";
+    const scope = body.scope ?? existing?.scope ?? "project";
+    const project = scope === "company" ? null : (body.project ?? existing?.project ?? null);
+    const customer = body.customer ?? existing?.customer ?? null;
 
     const base = {
         name: body.name ?? existing?.name,
         credentialType,
+        scope,
         description: body.description ?? existing?.description ?? "",
-        project: body.project ?? existing?.project,
+        customer,
+        project,
     };
 
     if (credentialType === "general") {
@@ -218,13 +223,16 @@ export const formatCredentialResponse = (
 ) => {
     const obj = typeof credentialDoc.toObject === "function" ? credentialDoc.toObject() : { ...credentialDoc };
     const credentialType = obj.credentialType || "general";
+    const scope = obj.scope || (obj.project ? "project" : "company");
 
     const formatted = {
         _id: obj._id,
         name: obj.name,
         credentialType,
+        scope,
         description: obj.description || "",
-        project: obj.project,
+        customer: obj.customer || null,
+        project: obj.project || null,
         createdBy: obj.createdBy,
         isDeleted: obj.isDeleted,
         deletedAt: obj.deletedAt,

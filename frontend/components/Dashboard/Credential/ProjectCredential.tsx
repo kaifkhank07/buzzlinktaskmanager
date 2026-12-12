@@ -14,7 +14,7 @@ import {
 import { toast } from "react-toastify";
 
 import { useProjectStore } from "@/context/ProjectContext";
-import { useCredentialStore, type CredentialType } from "@/context/CredentialContext";
+import { useCredentialStore, type CredentialType, type CredentialScope } from "@/context/CredentialContext";
 import { useAuthStore } from "@/context/AuthContext";
 import Modal from "@/components/Dashboard/Utils/Modal";
 import SearchableProjectSelect from "@/components/Dashboard/Task/SearchableProjectSelect";
@@ -63,6 +63,7 @@ export default function ProjectCredential() {
 
   const profile = useAuthStore((state) => state.profile);
 
+  const [scope, setScope] = useState<CredentialScope>("project");
   const [projectId, setProjectId] = useState("");
   const [credentials, setCredentials] = useState<CredentialForm[]>([]);
 
@@ -78,7 +79,7 @@ export default function ProjectCredential() {
   }, []);
 
   const handleOpenTypeModal = () => {
-    if (!projectId) {
+    if (scope === "project" && !projectId) {
       toast.error("Please select a project first.");
       return;
     }
@@ -134,7 +135,7 @@ export default function ProjectCredential() {
   };
 
   const handleSubmit = async () => {
-    if (!projectId) {
+    if (scope === "project" && !projectId) {
       toast.error("Please select a project.");
       return;
     }
@@ -190,7 +191,8 @@ export default function ProjectCredential() {
 
     try {
       await createMultipleCredentials({
-        project: projectId,
+        scope,
+        ...(scope === "project" ? { project: projectId } : {}),
         createdBy: profile?._id,
         credentials: payload,
       });
@@ -210,29 +212,69 @@ export default function ProjectCredential() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
         <div>
-          <h1 className="text-3xl font-bold">Project Credentials</h1>
+          <h1 className="text-3xl font-bold">
+            {scope === "company" ? "Company Credentials" : "Project Credentials"}
+          </h1>
           <p className="mt-2 text-zinc-400">
-            Select a project, choose credential templates, configure details inline, and save them.
+            {scope === "company"
+              ? "Create independent company-wide credentials without linking to a project."
+              : "Select a project, choose credential templates, configure details inline, and save them."}
           </p>
         </div>
       </div>
 
-      {/* Project Selection */}
-      <div className="rounded-2xl border border-white/10 bg-[#12151c] p-6 mb-8 shrink-0">
-        <label className="mb-3 block text-sm font-medium text-zinc-300">
-          Project
-        </label>
-        <SearchableProjectSelect
-          value={projectId}
-          onChange={(id) => setProjectId(id)}
-          className="py-3 text-sm h-[46px]"
-          placeholder="Select Project..."
-        />
+      {/* Scope & Project Selection */}
+      <div className="rounded-2xl border border-white/10 bg-[#12151c] p-6 mb-8 shrink-0 space-y-5">
+        <div>
+          <label className="mb-3 block text-sm font-medium text-zinc-300">
+            Credential Scope
+          </label>
+          <div className="grid grid-cols-2 gap-3 max-w-md">
+            {(
+              [
+                { value: "project", label: "Project Credential" },
+                { value: "company", label: "Company Credential" },
+              ] as { value: CredentialScope; label: string }[]
+            ).map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => {
+                  setScope(option.value);
+                  if (option.value === "company") {
+                    setProjectId("");
+                  }
+                }}
+                className={`px-4 py-2.5 rounded-xl border text-sm font-semibold transition cursor-pointer ${
+                  scope === option.value
+                    ? "bg-white text-black border-white"
+                    : "bg-white/[0.03] text-zinc-300 border-white/10 hover:border-white/25"
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {scope === "project" && (
+          <div>
+            <label className="mb-3 block text-sm font-medium text-zinc-300">
+              Project
+            </label>
+            <SearchableProjectSelect
+              value={projectId}
+              onChange={(id) => setProjectId(id)}
+              className="py-3 text-sm h-[46px]"
+              placeholder="Select Project..."
+            />
+          </div>
+        )}
       </div>
 
       {/* Main Body */}
       <div className="flex-1">
-        {!projectId ? (
+        {scope === "project" && !projectId ? (
           <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 bg-[#12151c]/30 p-12 text-center h-[30vh]">
             <KeyRound size={40} className="text-zinc-500 mb-4" />
             <h3 className="text-lg font-semibold text-white">Select a Project First</h3>

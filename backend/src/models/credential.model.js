@@ -269,15 +269,30 @@ const credentialSchema = new mongoose.Schema(
             default: "general",
         },
 
+        scope: {
+            type: String,
+            enum: ["project", "company"],
+            default: "project",
+            required: true,
+        },
+
         description: {
             type: String,
             default: "",
             trim: true,
         },
 
+        customer: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Customer",
+            default: null,
+            index: true,
+        },
+
         project: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Project",
+            default: null,
         },
 
         general: {
@@ -317,6 +332,7 @@ const credentialSchema = new mongoose.Schema(
     }
 );
 
+credentialSchema.index({ customer: 1, scope: 1, isDeleted: 1, createdAt: -1 });
 credentialSchema.index({ project: 1, isDeleted: 1, createdAt: -1 });
 credentialSchema.index({ credentialType: 1, isDeleted: 1 });
 

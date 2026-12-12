@@ -116,8 +116,8 @@ export default function SearchableProjectSelect({
     <div className="relative w-full text-white" ref={containerRef}>
       <div
         onClick={() => !disabled && setIsOpen(!isOpen)}
-        className={`w-full px-4 border border-white/10 rounded-xl bg-white/[0.03] outline-none transition cursor-pointer flex justify-between items-center ${
-          disabled ? "opacity-50 cursor-not-allowed" : "hover:border-white/20"
+        className={`w-full px-4 border border-white/10 rounded-xl bg-white/[0.03] outline-none transition flex justify-between items-center ${
+          disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer hover:border-white/20"
         } ${className || "py-2 min-h-[44px]"}`}
       >
         <span className={`text-sm truncate pr-2 ${getSelectedDisplayName() ? "text-white" : "text-white/30"}`}>
@@ -139,7 +139,7 @@ export default function SearchableProjectSelect({
         </div>
       </div>
 
-      {isOpen && (
+      {isOpen && !disabled && (
         <div className="absolute z-50 w-full mt-2 border border-white/10 rounded-xl bg-[#12151c] shadow-2xl p-2 max-h-[300px] flex flex-col">
           <div className="relative flex items-center mb-2 shrink-0">
             <Search className="absolute left-3 text-white/30 pointer-events-none" size={16} />

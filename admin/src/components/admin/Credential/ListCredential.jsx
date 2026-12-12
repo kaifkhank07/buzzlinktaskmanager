@@ -27,8 +27,10 @@ import { MyContext } from "../../../context/MyContext/MyContext";
 const createEmptyCredential = () => ({
   _id: "",
   name: "",
+  scope: "project",
   credentialType: "general",
   description: "",
+  customer: "",
   project: "",
   general: {
     username: "",
@@ -72,11 +74,14 @@ const createEmptyCredential = () => ({
 });
 
 const buildAdminPayload = (state) => {
+  const scope = state.scope || "project";
   const base = {
     name: state.name,
+    scope,
     credentialType: state.credentialType || "general",
     description: state.description,
-    project: state.project,
+    customer: scope === "company" ? state.customer || undefined : undefined,
+    project: scope === "company" ? undefined : state.project || undefined,
     createdBy: state.createdBy || undefined,
   };
 
@@ -102,9 +107,17 @@ const buildAdminPayload = (state) => {
   };
 };
 
-const CredentialFormFields = ({ data, setData, projects, users }) => {
+const CredentialFormFields = ({ data, setData, projects, customers, users }) => {
   const handleRootChange = (e) => {
     const { name, value } = e.target;
+    if (name === "scope") {
+      setData((prev) => ({
+        ...prev,
+        scope: value,
+        project: value === "company" ? "" : prev.project,
+      }));
+      return;
+    }
     setData((prev) => ({ ...prev, [name]: value }));
   };
 
@@ -155,6 +168,18 @@ const CredentialFormFields = ({ data, setData, projects, users }) => {
       <TextField
         select
         fullWidth
+        name="scope"
+        label="Credential Scope"
+        value={data.scope || "project"}
+        onChange={handleRootChange}
+      >
+        <MenuItem value="project">Project Credential</MenuItem>
+        <MenuItem value="company">Company Credential (Independent)</MenuItem>
+      </TextField>
+
+      <TextField
+        select
+        fullWidth
         name="credentialType"
         label="Credential Type"
         value={data.credentialType || "general"}
@@ -182,20 +207,37 @@ const CredentialFormFields = ({ data, setData, projects, users }) => {
         onChange={handleRootChange}
       />
 
-      <TextField
-        select
-        fullWidth
-        name="project"
-        label="Project"
-        value={data.project}
-        onChange={handleRootChange}
-      >
-        {projects.map((project) => (
-          <MenuItem key={project._id} value={project._id}>
-            {project.name}
-          </MenuItem>
-        ))}
-      </TextField>
+      {data.scope === "company" ? (
+        <TextField
+          select
+          fullWidth
+          name="customer"
+          label="Customer"
+          value={data.customer || ""}
+          onChange={handleRootChange}
+        >
+          {customers.map((customer) => (
+            <MenuItem key={customer._id} value={customer._id}>
+              {customer.name}
+            </MenuItem>
+          ))}
+        </TextField>
+      ) : (
+        <TextField
+          select
+          fullWidth
+          name="project"
+          label="Project"
+          value={data.project}
+          onChange={handleRootChange}
+        >
+          {projects.map((project) => (
+            <MenuItem key={project._id} value={project._id}>
+              {project.name}
+            </MenuItem>
+          ))}
+        </TextField>
+      )}
 
       {data.credentialType !== "development" ? (
         <>
@@ -504,6 +546,9 @@ const ListCredential = () => {
     projects,
     getProjects,
 
+    customers,
+    getCustomers,
+
     users,
     getUsers,
 
@@ -518,6 +563,7 @@ const ListCredential = () => {
   const [page, setPage] = useState(1);
   const limit = 10;
   const [search, setSearch] = useState("");
+  const [scopeFilter, setScopeFilter] = useState("");
   const [credentialTypeFilter, setCredentialTypeFilter] = useState("");
   const [revealedPasswords, setRevealedPasswords] = useState({});
   const [visiblePasswords, setVisiblePasswords] = useState({});
@@ -537,19 +583,21 @@ const ListCredential = () => {
   useEffect(() => {
     Promise.all([
       getProjects({ limit: 1000 }),
+      getCustomers({ limit: 1000 }),
       getUsers({ limit: 1000 }),
     ]);
   }, []);
 
   useEffect(() => {
     loadCredentials();
-  }, [page, search, credentialTypeFilter]);
+  }, [page, search, credentialTypeFilter, scopeFilter]);
 
   const loadCredentials = () => {
     getCredentials({
       page,
       limit,
       search,
+      scope: scopeFilter,
       credentialType: credentialTypeFilter,
     });
   };
@@ -592,8 +640,13 @@ const ListCredential = () => {
       setEditData({
         _id: credential._id,
         name: credential.name || "",
+        scope: credential.scope || (credential.project ? "project" : "company"),
         credentialType: credential.credentialType || "general",
         description: credential.description || "",
+        customer:
+          (typeof credential.customer === "object"
+            ? credential.customer?._id
+            : credential.customer) || "",
         project: credential.project?._id || "",
         general: {
           username: gen.username || "",
@@ -733,6 +786,22 @@ const ListCredential = () => {
           <TextField
             select
             size="small"
+            label="Scope"
+            value={scopeFilter}
+            onChange={(e) => {
+              setPage(1);
+              setScopeFilter(e.target.value);
+            }}
+            sx={{ minWidth: 160 }}
+          >
+            <MenuItem value="">All Scopes</MenuItem>
+            <MenuItem value="project">Project</MenuItem>
+            <MenuItem value="company">Company</MenuItem>
+          </TextField>
+
+          <TextField
+            select
+            size="small"
             label="Type"
             value={credentialTypeFilter}
             onChange={(e) => {
@@ -762,7 +831,7 @@ const ListCredential = () => {
             <TableRow>
               <TableCell>Name</TableCell>
               <TableCell>Type</TableCell>
-              <TableCell>Project</TableCell>
+              <TableCell>Scope / Project</TableCell>
               <TableCell>Username</TableCell>
               <TableCell>Password</TableCell>
               <TableCell>URL</TableCell>
@@ -810,7 +879,26 @@ const ListCredential = () => {
                       />
                     </TableCell>
 
-                    <TableCell>{item.project?.name || "-"}</TableCell>
+                    <TableCell>
+                      {item.scope === "company" ? (
+                        <Stack spacing={0.5}>
+                          <Chip
+                            size="small"
+                            label="Company"
+                            color="success"
+                            variant="outlined"
+                            sx={{ width: "fit-content" }}
+                          />
+                          {item.customer?.name && (
+                            <Typography variant="caption" color="text.secondary">
+                              {item.customer.name}
+                            </Typography>
+                          )}
+                        </Stack>
+                      ) : (
+                        item.project?.name || "-"
+                      )}
+                    </TableCell>
 
                     <TableCell>{displayUser}</TableCell>
 
@@ -931,6 +1019,7 @@ const ListCredential = () => {
             data={formData}
             setData={setFormData}
             projects={projects}
+            customers={customers}
             users={users}
           />
         </DialogContent>
@@ -962,6 +1051,7 @@ const ListCredential = () => {
             data={editData}
             setData={setEditData}
             projects={projects}
+            customers={customers}
             users={users}
           />
         </DialogContent>
