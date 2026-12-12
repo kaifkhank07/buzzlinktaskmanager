@@ -47,7 +47,7 @@ export default function DetailsClient({ clientId }: DetailsClientProps) {
             setProjectStats(res.stats || null);
           }
         })
-        .catch(() => {})
+        .catch(() => { })
         .finally(() => setProjectsLoading(false));
     }
   };
@@ -117,11 +117,10 @@ export default function DetailsClient({ clientId }: DetailsClientProps) {
                   {currentClient.name}
                 </h1>
                 <span
-                  className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold border ${
-                    currentClient.isActive
+                  className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold border ${currentClient.isActive
                       ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
                       : "bg-rose-500/10 text-rose-400 border-rose-500/20"
-                  }`}
+                    }`}
                 >
                   {currentClient.isActive ? (
                     <>
@@ -184,7 +183,7 @@ export default function DetailsClient({ clientId }: DetailsClientProps) {
                   {currentClient.phone || "Not Provided"}
                 </span>
               </div>
-              <div>
+              {/* <div>
                 <span className="text-zinc-500 block text-xs uppercase font-medium mb-1">
                   Associated Tenant
                 </span>
@@ -201,7 +200,7 @@ export default function DetailsClient({ clientId }: DetailsClientProps) {
                     <span className="text-zinc-500 italic">Global / None</span>
                   )}
                 </span>
-              </div>
+              </div> */}
             </div>
           </div>
         </div>

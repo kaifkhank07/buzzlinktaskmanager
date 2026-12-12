@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Loading from "@/components/Dashboard/Utils/Loading";
 import { useCredentialStore, type CredentialType } from "@/context/CredentialContext";
 import { useProjectStore } from "@/context/ProjectContext";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, KeyRound, Save } from "lucide-react";
 import SearchableProjectSelect from "@/components/Dashboard/Task/SearchableProjectSelect";
 import DevelopmentCredentialFields, {
   emptyDevelopmentFormState,
@@ -16,8 +17,9 @@ export default function EditCredential({
   onClose,
 }: {
   credentialId: string;
-  onClose: () => void;
+  onClose?: () => void;
 }) {
+  const router = useRouter();
   const { credentialLoading, getCredential, updateCredential, getCredentials } = useCredentialStore();
   const { getProjectsForSelect } = useProjectStore();
 
@@ -109,6 +111,14 @@ export default function EditCredential({
     }));
   };
 
+  const handleCancel = () => {
+    if (onClose) {
+      onClose();
+    } else {
+      router.push("/dashboard/credential");
+    }
+  };
+
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -122,30 +132,34 @@ export default function EditCredential({
       const payload =
         credentialType === "development"
           ? {
-              ...base,
-              development: {
-                livePublicUrl: devFields.livePublicUrl,
-                designUrl: devFields.designUrl,
-                adminAccess: devFields.adminAccess,
-                serverHosting: devFields.serverHosting,
-                sourceRepo: devFields.sourceRepo,
-                cloudStorage: devFields.cloudStorage,
-                removeEnvFile: devFields.removeEnvFile,
-              },
-              envFileUpload: devFields.envFileUpload,
-            }
+            ...base,
+            development: {
+              livePublicUrl: devFields.livePublicUrl,
+              designUrl: devFields.designUrl,
+              adminAccess: devFields.adminAccess,
+              serverHosting: devFields.serverHosting,
+              sourceRepo: devFields.sourceRepo,
+              cloudStorage: devFields.cloudStorage,
+              removeEnvFile: devFields.removeEnvFile,
+            },
+            envFileUpload: devFields.envFileUpload,
+          }
           : {
-              ...base,
-              general: {
-                username: formData.username,
-                password: formData.password,
-                url: formData.url,
-              },
-            };
+            ...base,
+            general: {
+              username: formData.username,
+              password: formData.password,
+              url: formData.url,
+            },
+          };
 
       await updateCredential(credentialId, payload);
-      await getCredentials();
-      onClose();
+      if (onClose) {
+        await getCredentials();
+        onClose();
+      } else {
+        router.push("/dashboard/credential");
+      }
     } catch (error) {
       console.error(error);
     }
@@ -153,7 +167,7 @@ export default function EditCredential({
 
   if (loading) {
     return (
-      <div className="py-10">
+      <div className="flex justify-center py-20">
         <Loading />
       </div>
     );
@@ -163,128 +177,145 @@ export default function EditCredential({
     "w-full px-4 py-3 border border-white/10 rounded-xl bg-white/[0.03] text-white outline-none transition placeholder:text-white/30 focus:border-white/20";
 
   return (
-    <form onSubmit={handleUpdate} className="space-y-4 mt-4 max-h-[75vh] overflow-y-auto pr-1">
-      <div>
-        <label className="block text-sm text-white/60 mb-2">Credential Type</label>
-        <div className="grid grid-cols-2 gap-3">
-          {(["general", "development"] as CredentialType[]).map((type) => (
-            <button
-              key={type}
-              type="button"
-              onClick={() => setCredentialType(type)}
-              className={`px-4 py-2.5 rounded-xl border text-sm font-medium capitalize transition cursor-pointer ${
-                credentialType === type
-                  ? "bg-white text-black border-white"
-                  : "bg-white/[0.03] text-zinc-300 border-white/10 hover:border-white/25"
-              }`}
-            >
-              {type}
-            </button>
-          ))}
+    <div className="bg-[#12151c] rounded-2xl border border-white/5 p-6 text-white">
+      <div className="flex items-center gap-3 mb-6 pb-5 border-b border-white/5">
+        <KeyRound className="text-indigo-400" />
+        <div>
+          <h1 className="text-2xl font-bold text-white">Edit Credential</h1>
+          <p className="text-sm text-zinc-400 mt-0.5">
+            Update credential details, secrets, and environment configuration.
+          </p>
         </div>
       </div>
 
-      <div>
-        <label className="block text-sm text-white/60 mb-2">Credential Name</label>
-        <input
-          required
-          name="name"
-          value={formData.name}
-          onChange={handleChange}
-          className={inputClass}
-        />
-      </div>
+      <form onSubmit={handleUpdate} className="space-y-5">
+        {/* Credential Type selector hidden on edit
+        <div>
+          <label className="block text-sm text-white/60 mb-2">Credential Type</label>
+          <div className="grid grid-cols-2 gap-3 max-w-md">
+            {(["general", "development"] as CredentialType[]).map((type) => (
+              <button
+                key={type}
+                type="button"
+                onClick={() => setCredentialType(type)}
+                className={`px-4 py-2.5 rounded-xl border text-sm font-medium capitalize transition cursor-pointer ${
+                  credentialType === type
+                    ? "bg-white text-black border-white"
+                    : "bg-white/[0.03] text-zinc-300 border-white/10 hover:border-white/25"
+                }`}
+              >
+                {type}
+              </button>
+            ))}
+          </div>
+        </div>
+        */}
 
-      <div>
-        <label className="block text-sm text-white/60 mb-2">Description</label>
-        <textarea
-          rows={2}
-          name="description"
-          value={formData.description}
-          onChange={handleChange}
-          className={inputClass}
-        />
-      </div>
-
-      <div>
-        <label className="block text-sm text-white/60 mb-2">Project</label>
-        <SearchableProjectSelect
-          value={formData.project}
-          onChange={(projectId) =>
-            setFormData((prev) => ({
-              ...prev,
-              project: projectId,
-            }))
-          }
-          initialProject={initialProject}
-          className="py-3 text-sm h-[46px]"
-          placeholder="Search project..."
-        />
-      </div>
-
-      {credentialType === "general" ? (
-        <>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm text-white/60 mb-2">Username / Client ID</label>
+            <label className="block text-sm text-white/60 mb-2">Credential Name</label>
             <input
-              name="username"
-              value={formData.username}
+              required
+              name="name"
+              value={formData.name}
               onChange={handleChange}
               className={inputClass}
             />
           </div>
 
           <div>
-            <label className="block text-sm text-white/60 mb-2">Password / Secret</label>
-            <div className="relative">
+            <label className="block text-sm text-white/60 mb-2">Project</label>
+            <SearchableProjectSelect
+              value={formData.project}
+              onChange={(projectId) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  project: projectId,
+                }))
+              }
+              initialProject={initialProject}
+              className="py-3 text-sm h-[48px]"
+              placeholder="Search project..."
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-sm text-white/60 mb-2">Description</label>
+          <textarea
+            rows={2}
+            name="description"
+            value={formData.description}
+            onChange={handleChange}
+            className={inputClass}
+          />
+        </div>
+
+        {credentialType === "general" ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-sm text-white/60 mb-2">Username / Client ID</label>
               <input
-                type={showPassword ? "text" : "password"}
-                name="password"
-                value={formData.password}
+                name="username"
+                value={formData.username}
                 onChange={handleChange}
-                className={`${inputClass} pr-12`}
-                placeholder="Keep empty if unchanged"
+                className={inputClass}
               />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white transition"
-              >
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
+            </div>
+
+            <div>
+              <label className="block text-sm text-white/60 mb-2">Password / Secret</label>
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  name="password"
+                  value={formData.password}
+                  onChange={handleChange}
+                  className={`${inputClass} pr-12`}
+                  placeholder="Keep empty if unchanged"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white transition cursor-pointer"
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm text-white/60 mb-2">URL / Host</label>
+              <input
+                name="url"
+                value={formData.url}
+                onChange={handleChange}
+                className={inputClass}
+              />
             </div>
           </div>
+        ) : (
+          <DevelopmentCredentialFields value={devFields} onChange={setDevFields} />
+        )}
 
-          <div>
-            <label className="block text-sm text-white/60 mb-2">URL / Host</label>
-            <input
-              name="url"
-              value={formData.url}
-              onChange={handleChange}
-              className={inputClass}
-            />
-          </div>
-        </>
-      ) : (
-        <DevelopmentCredentialFields value={devFields} onChange={setDevFields} />
-      )}
-
-      <div className="flex gap-3 mt-8 pt-4 border-t border-white/5">
-        <button
-          type="button"
-          onClick={onClose}
-          className="w-full px-6 py-3 rounded-xl border border-white/10 hover:bg-white/5 text-white transition cursor-pointer"
-        >
-          Cancel
-        </button>
-        <button
-          type="submit"
-          disabled={credentialLoading}
-          className="w-full px-6 py-3 rounded-xl bg-white text-black font-semibold hover:bg-white/90 transition disabled:opacity-70 cursor-pointer"
-        >
-          {credentialLoading ? "Updating..." : "Update Credential"}
-        </button>
-      </div>
-    </form>
+        <div className="flex justify-end gap-3 mt-8 pt-5 border-t border-white/5">
+          <button
+            type="button"
+            onClick={handleCancel}
+            className="px-6 py-2.5 rounded-xl border border-white/10 hover:bg-white/5 text-white transition cursor-pointer font-semibold text-sm"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={credentialLoading}
+            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-white text-black font-semibold hover:bg-white/90 transition disabled:opacity-70 cursor-pointer text-sm"
+          >
+            <Save size={16} />
+            <span>{credentialLoading ? "Updating..." : "Update Credential"}</span>
+          </button>
+        </div>
+      </form>
+    </div>
   );
 }

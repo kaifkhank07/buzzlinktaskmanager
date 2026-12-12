@@ -50,7 +50,7 @@ export default function DetailsProject({ projectId }: DetailsProjectProps) {
             setTaskStats(res.stats || null);
           }
         })
-        .catch(() => {})
+        .catch(() => { })
         .finally(() => setTasksLoading(false));
 
       setCredentialsLoading(true);
@@ -61,7 +61,7 @@ export default function DetailsProject({ projectId }: DetailsProjectProps) {
             setCredentialStats(res.stats || null);
           }
         })
-        .catch(() => {})
+        .catch(() => { })
         .finally(() => setCredentialsLoading(false));
     }
   };
@@ -147,16 +147,14 @@ export default function DetailsProject({ projectId }: DetailsProjectProps) {
                   {currentProject.name}
                 </h1>
                 <span
-                  className={`px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider ${
-                    statusColors[currentProject.status] || "bg-white/10 text-white"
-                  }`}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider ${statusColors[currentProject.status] || "bg-white/10 text-white"
+                    }`}
                 >
                   {currentProject.status.replace("-", " ")}
                 </span>
                 <span
-                  className={`px-3 py-1 rounded-full text-xs font-semibold capitalize ${
-                    typeColors[currentProject.type] || "bg-zinc-500/10 text-zinc-300 border border-zinc-500/20"
-                  }`}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold capitalize ${typeColors[currentProject.type] || "bg-zinc-500/10 text-zinc-300 border border-zinc-500/20"
+                    }`}
                 >
                   {currentProject.type} Project
                 </span>
@@ -245,11 +243,11 @@ export default function DetailsProject({ projectId }: DetailsProjectProps) {
                   {clientObj ? (
                     <>
                       {clientObj.name}{" "}
-                      {clientObj.clientId && (
+                      {/* {clientObj.clientId && (
                         <span className="text-xs text-zinc-500 font-mono">
                           ({clientObj.clientId})
                         </span>
-                      )}
+                      )} */}
                     </>
                   ) : (
                     <span className="text-zinc-500 italic">Internal / Unassigned</span>
@@ -269,7 +267,7 @@ export default function DetailsProject({ projectId }: DetailsProjectProps) {
                   )}
                 </span>
               </div>
-              <div>
+              {/* <div>
                 <span className="text-zinc-500 block text-xs uppercase font-medium mb-1">
                   Customer Tenant
                 </span>
@@ -286,7 +284,7 @@ export default function DetailsProject({ projectId }: DetailsProjectProps) {
                     <span className="text-zinc-500 italic">Global</span>
                   )}
                 </span>
-              </div>
+              </div> */}
             </div>
           </div>
         </div>
@@ -511,10 +509,10 @@ export default function DetailsProject({ projectId }: DetailsProjectProps) {
                     : cred.general?.username || "";
                   const displayUrl = isDev
                     ? cred.development?.livePublicUrl ||
-                      cred.development?.adminAccess?.url ||
-                      cred.development?.sourceRepo?.repoUrl ||
-                      cred.development?.designUrl ||
-                      ""
+                    cred.development?.adminAccess?.url ||
+                    cred.development?.sourceRepo?.repoUrl ||
+                    cred.development?.designUrl ||
+                    ""
                     : cred.general?.url || "";
 
                   return (
@@ -527,11 +525,10 @@ export default function DetailsProject({ projectId }: DetailsProjectProps) {
                       </td>
                       <td className="py-3.5 px-4">
                         <span
-                          className={`px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${
-                            isDev
-                              ? "bg-indigo-500/10 text-indigo-400 border border-indigo-500/20"
-                              : "bg-zinc-500/10 text-zinc-300 border border-zinc-500/20"
-                          }`}
+                          className={`px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${isDev
+                            ? "bg-indigo-500/10 text-indigo-400 border border-indigo-500/20"
+                            : "bg-zinc-500/10 text-zinc-300 border border-zinc-500/20"
+                            }`}
                         >
                           {cred.credentialType || "general"}
                         </span>

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { useCredentialStore } from "@/context/CredentialContext";
 import { useCredentialAccessStore } from "@/context/CredentialAccessContext";
 import { useUserStore } from "@/context/UserContext";
@@ -16,6 +17,8 @@ import {
   Trash2,
   Ban,
   Plus,
+  Edit,
+  RotateCcw,
 } from "lucide-react";
 
 export default function CredentialDetails({
@@ -59,11 +62,12 @@ export default function CredentialDetails({
     );
   }
 
-  const accesses = credentialAccesses.filter(
-    (item) =>
-      typeof item.credential === "object" &&
-      item.credential._id === credentialId
-  );
+  const accesses = credentialAccesses.filter((item) => {
+    if (!item.credential) return false;
+    return typeof item.credential === "object"
+      ? item.credential._id === credentialId
+      : item.credential === credentialId;
+  });
 
   const handleGrantAccess = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,20 +88,29 @@ export default function CredentialDetails({
 
       <div className="bg-[#12151c] rounded-2xl border border-white/5 p-6">
 
-        <div className="flex items-center gap-3 mb-5">
-          <KeyRound className="text-indigo-400" />
-          <h1 className="text-2xl font-bold text-white">
-            {currentCredential.name}
-          </h1>
-          <span
-            className={`text-xs uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
-              currentCredential.credentialType === "development"
-                ? "border-indigo-500/40 bg-indigo-500/10 text-indigo-300"
-                : "border-white/10 bg-white/5 text-zinc-400"
-            }`}
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
+          <div className="flex items-center gap-3">
+            <KeyRound className="text-indigo-400" />
+            <h1 className="text-2xl font-bold text-white">
+              {currentCredential.name}
+            </h1>
+            <span
+              className={`text-xs uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${currentCredential.credentialType === "development"
+                  ? "border-indigo-500/40 bg-indigo-500/10 text-indigo-300"
+                  : "border-white/10 bg-white/5 text-zinc-400"
+                }`}
+            >
+              {currentCredential.credentialType || "general"}
+            </span>
+          </div>
+
+          <Link
+            href={`/dashboard/credential/${credentialId}/edit`}
+            className="inline-flex items-center gap-2 px-4 py-2 bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 rounded-xl text-sm font-medium text-white transition"
           >
-            {currentCredential.credentialType || "general"}
-          </span>
+            <Edit size={15} className="text-amber-400" />
+            <span>Edit</span>
+          </Link>
         </div>
 
         <div className="space-y-4 text-sm">
@@ -199,12 +212,12 @@ export default function CredentialDetails({
                   <div className="flex items-center gap-2 text-white font-semibold">
                     <User size={16} />
 
-                    {typeof access.user === "object"
+                    {access.user && typeof access.user === "object"
                       ? access.user.name
                       : ""}
                   </div>
 
-                  {typeof access.user === "object" && (
+                  {access.user && typeof access.user === "object" && (
                     <p className="text-sm text-zinc-500">
                       {access.user.email}
                     </p>
@@ -228,13 +241,25 @@ export default function CredentialDetails({
 
                 <div className="flex gap-3">
 
-                  {!access.isRevoked && (
+                  {access.isRevoked ? (
                     <button
                       onClick={async () => {
-                        await revokeCredentialAccess(access._id);
+                        await revokeCredentialAccess(access._id, false);
                         getCredentialAccesses();
                       }}
-                      className="text-yellow-400 hover:text-yellow-300"
+                      className="text-emerald-400 hover:text-emerald-300 cursor-pointer"
+                      title="Restore access"
+                    >
+                      <RotateCcw size={18} />
+                    </button>
+                  ) : (
+                    <button
+                      onClick={async () => {
+                        await revokeCredentialAccess(access._id, true);
+                        getCredentialAccesses();
+                      }}
+                      className="text-yellow-400 hover:text-yellow-300 cursor-pointer"
+                      title="Revoke access"
                     >
                       <Ban size={18} />
                     </button>

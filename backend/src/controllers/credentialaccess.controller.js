@@ -6,6 +6,61 @@ import { formatCredentialResponse } from "../utils/credentialHelper.js";
 
 const SECRET_KEY = process.env.CREDENTIAL_SECRET_KEY;
 
+const grantOrRestoreAccess = async ({ credential, user, grantedBy }) => {
+    const existing = await CredentialAccess.findOne({ credential, user });
+
+    if (existing && !existing.isRevoked) {
+        return { duplicate: true };
+    }
+
+    if (existing && existing.isRevoked) {
+        existing.isRevoked = false;
+        existing.revokedAt = null;
+        existing.revokedBy = null;
+        existing.grantedBy = grantedBy;
+        await existing.save();
+        return { access: existing, restored: true };
+    }
+
+    const access = await CredentialAccess.create({
+        credential,
+        user,
+        grantedBy,
+    });
+    return { access, restored: false };
+};
+
+const applyRevokeState = async (access, { isRevoked, userId }) => {
+    if (isRevoked) {
+        if (access.isRevoked) {
+            return { status: 400, message: "Access already revoked" };
+        }
+        access.isRevoked = true;
+        access.revokedAt = new Date();
+        access.revokedBy = userId;
+    } else {
+        if (!access.isRevoked) {
+            return { status: 400, message: "Access is already active" };
+        }
+        const duplicate = await CredentialAccess.findOne({
+            credential: access.credential,
+            user: access.user,
+            isRevoked: false,
+            _id: { $ne: access._id },
+        });
+        if (duplicate) {
+            return { status: 400, message: "Active credential access already exists." };
+        }
+        access.isRevoked = false;
+        access.revokedAt = null;
+        access.revokedBy = null;
+        access.grantedBy = userId;
+    }
+
+    await access.save();
+    return { status: 200, message: isRevoked ? "Access revoked successfully" : "Access restored successfully", data: access };
+};
+
 // ===========================
 // Super Admin APIs
 // ===========================
@@ -27,29 +82,25 @@ export const adminCreateCredentialAccess = async (req, res) => {
             });
         }
 
-        const alreadyExists = await CredentialAccess.findOne({
+        const result = await grantOrRestoreAccess({
             credential,
             user,
-            isRevoked: false,
+            grantedBy: req.user.userId,
         });
 
-        if (alreadyExists) {
+        if (result.duplicate) {
             return res.status(400).json({
                 success: false,
                 message: "Credential access already exists.",
             });
         }
 
-        const access = await CredentialAccess.create({
-            credential,
-            user,
-            grantedBy: req.user.userId,
-        });
-
-        return res.status(201).json({
+        return res.status(result.restored ? 200 : 201).json({
             success: true,
-            message: "Credential access granted successfully.",
-            data: access,
+            message: result.restored
+                ? "Credential access restored successfully."
+                : "Credential access granted successfully.",
+            data: result.access,
         });
     } catch (error) {
         console.error(error);
@@ -186,23 +237,23 @@ export const adminRevokeCredentialAccess = async (req, res) => {
             });
         }
 
-        if (access.isRevoked) {
-            return res.status(400).json({
+        const isRevoked = req.body?.isRevoked ?? true;
+        const result = await applyRevokeState(access, {
+            isRevoked,
+            userId: req.user.userId,
+        });
+
+        if (result.status !== 200) {
+            return res.status(result.status).json({
                 success: false,
-                message: "Access already revoked",
+                message: result.message,
             });
         }
 
-        access.isRevoked = true;
-        access.revokedAt = new Date();
-        access.revokedBy = req.user.userId;
-
-        await access.save();
-
         return res.status(200).json({
             success: true,
-            message: "Access revoked successfully",
-            data: access,
+            message: result.message,
+            data: result.data,
         });
     } catch (error) {
         console.log(error);
@@ -276,29 +327,25 @@ export const frontendCreateCredentialAccess = async (req, res) => {
             });
         }
 
-        const alreadyExists = await CredentialAccess.findOne({
+        const result = await grantOrRestoreAccess({
             credential,
             user,
-            isRevoked: false,
+            grantedBy: req.user.userId,
         });
 
-        if (alreadyExists) {
+        if (result.duplicate) {
             return res.status(400).json({
                 success: false,
                 message: "Credential access already exists.",
             });
         }
 
-        const access = await CredentialAccess.create({
-            credential,
-            user,
-            grantedBy: req.user.userId,
-        });
-
-        return res.status(201).json({
+        return res.status(result.restored ? 200 : 201).json({
             success: true,
-            message: "Credential access granted successfully.",
-            data: access,
+            message: result.restored
+                ? "Credential access restored successfully."
+                : "Credential access granted successfully.",
+            data: result.access,
         });
     } catch (error) {
         console.error(error);
@@ -459,23 +506,23 @@ export const frontendRevokeCredentialAccess = async (req, res) => {
             });
         }
 
-        if (access.isRevoked) {
-            return res.status(400).json({
+        const isRevoked = req.body?.isRevoked ?? true;
+        const result = await applyRevokeState(access, {
+            isRevoked,
+            userId: req.user.userId,
+        });
+
+        if (result.status !== 200) {
+            return res.status(result.status).json({
                 success: false,
-                message: "Access already revoked",
+                message: result.message,
             });
         }
 
-        access.isRevoked = true;
-        access.revokedAt = new Date();
-        access.revokedBy = req.user.userId;
-
-        await access.save();
-
         return res.status(200).json({
             success: true,
-            message: "Access revoked successfully",
-            data: access,
+            message: result.message,
+            data: result.data,
         });
     } catch (error) {
         console.log(error);

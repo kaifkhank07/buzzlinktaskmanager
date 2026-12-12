@@ -51,7 +51,7 @@ interface CredentialAccessStore {
             user?: string;
         }
     ) => Promise<any>;
-    revokeCredentialAccess: (id: string) => Promise<any>;
+    revokeCredentialAccess: (id: string, isRevoked?: boolean) => Promise<any>;
     deleteCredentialAccess: (id: string) => Promise<any>;
 
     myCredentialAccesses: CredentialAccess[];
@@ -218,14 +218,14 @@ export const useCredentialAccessStore = create<CredentialAccessStore>(
             }
         },
 
-        revokeCredentialAccess: async (id) => {
+        revokeCredentialAccess: async (id, isRevoked = true) => {
             try {
                 get().setCredentialAccessLoading(true);
 
                 const { data } = await axios.patch(
                     `${get().backendUrl}/api/credential-access/frontend/revoke/${id}`,
                     {
-                        isRevoked: true,
+                        isRevoked,
                     },
                     {
                         withCredentials: true,
@@ -237,7 +237,7 @@ export const useCredentialAccessStore = create<CredentialAccessStore>(
             } catch (error: any) {
                 toast.error(
                     error.response?.data?.message ||
-                    "Failed to revoke credential access."
+                    "Failed to update credential access."
                 );
                 throw error;
             } finally {

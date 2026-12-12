@@ -56,7 +56,9 @@ export default function MyCredentialTable({
   );
 
   const selectedCredential: Credential | null =
-    selectedAccess && typeof selectedAccess.credential === "object"
+    selectedAccess &&
+    typeof selectedAccess.credential === "object" &&
+    selectedAccess.credential !== null
       ? selectedAccess.credential
       : null;
 

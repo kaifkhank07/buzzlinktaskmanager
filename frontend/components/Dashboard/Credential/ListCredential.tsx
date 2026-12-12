@@ -2,13 +2,15 @@
 
 import React, { useEffect, useState } from "react";
 import { useCredentialStore } from "@/context/CredentialContext";
+import { useCredentialAccessStore } from "@/context/CredentialAccessContext";
 import { useProjectStore } from "@/context/ProjectContext";
+import { useUserStore } from "@/context/UserContext";
 import Modal from "@/components/Dashboard/Utils/Modal";
 import Loading from "@/components/Dashboard/Utils/Loading";
 import ConfirmModal from "@/components/Dashboard/Utils/ConfirmModal";
 import CreateCredential from "./CreateCredential";
-import EditCredential from "./EditCredential";
 import SearchableProjectSelect from "@/components/Dashboard/Task/SearchableProjectSelect";
+import SearchableUserSelect from "@/components/Dashboard/Task/SearchableUserSelect";
 import { Plus, Search, Eye, EyeOff, Copy, Check, ExternalLink, ChevronLeft, ChevronRight, RefreshCcw } from "lucide-react";
 import { toast } from "react-toastify";
 import { useRouter } from "next/navigation";
@@ -23,12 +25,16 @@ export default function ListCredential() {
     deleteCredential,
     totalCredentials,
   } = useCredentialStore();
+  const { createCredentialAccess, credentialAccessLoading } = useCredentialAccessStore();
   const { getProjectsForSelect } = useProjectStore();
+  const { getUsersForSelect } = useUserStore();
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
   const [selectedCredentialId, setSelectedCredentialId] = useState<string | null>(null);
+  const [assignTarget, setAssignTarget] = useState<{ _id: string; name: string } | null>(null);
+  const [selectedUser, setSelectedUser] = useState("");
 
   // Pagination & Filtering State
   const [search, setSearch] = useState("");
@@ -81,6 +87,30 @@ export default function ListCredential() {
       setIsDeleteModalOpen(false);
       setSelectedCredentialId(null);
       getCredentials({ page, limit, search: debouncedSearch, credentialType, project: selectedProject });
+    }
+  };
+
+  const openAssignModal = (cred: { _id: string; name: string }) => {
+    setAssignTarget(cred);
+    setSelectedUser("");
+    setIsAssignModalOpen(true);
+    getUsersForSelect();
+  };
+
+  const closeAssignModal = () => {
+    setIsAssignModalOpen(false);
+    setAssignTarget(null);
+    setSelectedUser("");
+  };
+
+  const handleAssignSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!assignTarget || !selectedUser) return;
+    try {
+      await createCredentialAccess(assignTarget._id, selectedUser);
+      closeAssignModal();
+    } catch {
+      // Error toast is already handled in CredentialAccessContext
     }
   };
 
@@ -377,13 +407,16 @@ export default function ListCredential() {
                               View
                             </button>
                             <button
-                              onClick={() => {
-                                setSelectedCredentialId(cred._id);
-                                setIsEditModalOpen(true);
-                              }}
+                              onClick={() => router.push(`/dashboard/credential/${cred._id}/edit`)}
                               className="rounded-md border border-amber-500 px-3 py-1 text-sm font-medium text-amber-400 transition hover:bg-amber-500 hover:text-white cursor-pointer"
                             >
                               Edit
+                            </button>
+                            <button
+                              onClick={() => openAssignModal({ _id: cred._id, name: cred.name })}
+                              className="rounded-md border border-indigo-500 px-3 py-1 text-sm font-medium text-indigo-400 transition hover:bg-indigo-500 hover:text-white cursor-pointer"
+                            >
+                              Assign
                             </button>
                             <button
                               onClick={() => {
@@ -453,21 +486,56 @@ export default function ListCredential() {
         />
       </Modal>
 
-      {/* Edit Modal */}
+      {/* Assign User Modal */}
       <Modal
-        isOpen={isEditModalOpen}
-        onClose={() => setIsEditModalOpen(false)}
-        title="Edit Credential"
+        isOpen={isAssignModalOpen}
+        onClose={closeAssignModal}
+        title="Assign Credential Access"
       >
-        {selectedCredentialId && (
-          <EditCredential
-            credentialId={selectedCredentialId}
-            onClose={() => {
-              setIsEditModalOpen(false);
-              getCredentials({ page, limit, search: debouncedSearch, credentialType, project: selectedProject });
-            }}
-          />
-        )}
+        <form
+          onSubmit={handleAssignSubmit}
+          className="flex flex-col justify-between min-h-[360px] space-y-4"
+        >
+          <div className="space-y-4">
+            {assignTarget && (
+              <p className="text-sm text-zinc-400">
+                Grant access to{" "}
+                <span className="font-semibold text-white">{assignTarget.name}</span>
+              </p>
+            )}
+
+            <div>
+              <label className="block text-sm text-white/60 mb-2">
+                Select User <span className="text-red-500">*</span>
+              </label>
+              <SearchableUserSelect
+                value={selectedUser}
+                onChange={(userId) => setSelectedUser(userId)}
+                className="py-3 text-sm h-[46px]"
+                placeholder="Search users..."
+                dropdownDirection="down"
+              />
+            </div>
+          </div>
+
+          <div className="flex gap-3 pt-4 border-t border-white/5">
+            <button
+              type="button"
+              onClick={closeAssignModal}
+              className="w-full px-6 py-2.5 rounded-xl border border-white/10 hover:bg-white/5 text-white transition cursor-pointer text-sm font-semibold"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={!selectedUser || credentialAccessLoading}
+              className="w-full px-6 py-2.5 rounded-xl bg-white text-black font-semibold hover:bg-white/90 transition disabled:opacity-50 cursor-pointer text-sm flex items-center justify-center gap-2"
+            >
+              <Plus size={16} />
+              <span>{credentialAccessLoading ? "Assigning..." : "Grant Access"}</span>
+            </button>
+          </div>
+        </form>
       </Modal>
 
       {/* Delete Confirm Modal */}

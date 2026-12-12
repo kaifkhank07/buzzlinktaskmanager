@@ -52,7 +52,7 @@ export default function DetailsUser({ userId }: DetailsUserProps) {
             setTaskStats(res.stats || null);
           }
         })
-        .catch(() => {})
+        .catch(() => { })
         .finally(() => setTasksLoading(false));
 
       setCredentialsLoading(true);
@@ -63,7 +63,7 @@ export default function DetailsUser({ userId }: DetailsUserProps) {
             setCredentialStats(res.stats || null);
           }
         })
-        .catch(() => {})
+        .catch(() => { })
         .finally(() => setCredentialsLoading(false));
     }
   };
@@ -135,18 +135,16 @@ export default function DetailsUser({ userId }: DetailsUserProps) {
                   {currentUser.name}
                 </h1>
                 <span
-                  className={`px-3 py-1 rounded-full text-xs font-semibold capitalize ${
-                    roleBadgeColor[currentUser.type] || "bg-white/10 text-white"
-                  }`}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold capitalize ${roleBadgeColor[currentUser.type] || "bg-white/10 text-white"
+                    }`}
                 >
                   {currentUser.type}
                 </span>
                 <span
-                  className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold border ${
-                    currentUser.isActive
-                      ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                      : "bg-rose-500/10 text-rose-400 border-rose-500/20"
-                  }`}
+                  className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold border ${currentUser.isActive
+                    ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                    : "bg-rose-500/10 text-rose-400 border-rose-500/20"
+                    }`}
                 >
                   {currentUser.isActive ? (
                     <>
@@ -202,7 +200,7 @@ export default function DetailsUser({ userId }: DetailsUserProps) {
                   {currentUser.phone || "Not Provided"}
                 </span>
               </div>
-              <div>
+              {/* <div>
                 <span className="text-zinc-500 block text-xs uppercase font-medium mb-1">Associated Tenant / Customer</span>
                 <span className="text-zinc-200 font-medium flex items-center gap-2">
                   <Building2 size={14} className="text-zinc-500" />
@@ -215,7 +213,7 @@ export default function DetailsUser({ userId }: DetailsUserProps) {
                     <span className="text-zinc-500 italic">System / Unassigned</span>
                   )}
                 </span>
-              </div>
+              </div> */}
             </div>
           </div>
         </div>
@@ -228,13 +226,13 @@ export default function DetailsUser({ userId }: DetailsUserProps) {
               <span>Organization & Role</span>
             </h2>
             <div className="space-y-4 text-sm">
-              <div>
+              {/* <div>
                 <span className="text-zinc-500 block text-xs uppercase font-medium mb-1">Department</span>
                 <span className="text-zinc-200 font-medium flex items-center gap-2">
                   <Briefcase size={14} className="text-zinc-500" />
                   {currentUser.department ? currentUser.department.name : "No Department Assigned"}
                 </span>
-              </div>
+              </div> */}
               <div>
                 <span className="text-zinc-500 block text-xs uppercase font-medium mb-1">Role Permission Group</span>
                 <span className="text-zinc-200 font-medium flex items-center gap-2">
@@ -458,11 +456,10 @@ export default function DetailsUser({ userId }: DetailsUserProps) {
                       </td>
                       <td className="py-3.5 px-4">
                         <span
-                          className={`px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${
-                            isDev
-                              ? "bg-indigo-500/10 text-indigo-400 border border-indigo-500/20"
-                              : "bg-zinc-500/10 text-zinc-300 border border-zinc-500/20"
-                          }`}
+                          className={`px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${isDev
+                            ? "bg-indigo-500/10 text-indigo-400 border border-indigo-500/20"
+                            : "bg-zinc-500/10 text-zinc-300 border border-zinc-500/20"
+                            }`}
                         >
                           {cred.credentialType || "general"}
                         </span>
